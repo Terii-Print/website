@@ -841,7 +841,7 @@ class SiteFooter extends StatelessWidget {
         : s.contactSet
             ? '${contactTypes[s.contactType]} : ${s.contactValue}'
             : '[coordonnées à compléter]';
-    final tahiti = s == null ? '' : (s.tahitiNumber.trim().isEmpty ? '[à compléter]' : s.tahitiNumber.trim());
+    final tahiti = s?.tahitiNumber.trim() ?? '';
 
     Widget line(String label, String value) => Text.rich(
           TextSpan(children: [
@@ -864,8 +864,9 @@ class SiteFooter extends StatelessWidget {
           line('Où nous trouver', s.shopPlace.trim()),
           const SizedBox(height: 4),
         ],
-        if (s != null) ...[
-          line('Contact', contact),
+        if (s != null) line('Contact', contact),
+        // N° TAHITI only once settings.csv gives one.
+        if (tahiti.isNotEmpty) ...[
           const SizedBox(height: 4),
           line('N° TAHITI', tahiti),
         ],
