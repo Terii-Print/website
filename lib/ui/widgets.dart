@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/link.dart';
@@ -257,16 +258,18 @@ class PhotoTile extends StatelessWidget {
       if (ph != null) {
         final fit = model.photoFit == PhotoFit.contain ? BoxFit.contain : BoxFit.cover;
         final target = (math.max(box.maxWidth, box.maxHeight) * dpr * 1.4).round().clamp(200, 1600);
-        children.add(Image(
-          image: ResizeImage.resizeIfNeeded(target, null, NetworkImage(ph.url)),
-          fit: fit,
-          semanticLabel: model.name,
-          gaplessPlayback: true,
-          frameBuilder: (context, child, frame, sync) => sync
-              ? child
-              : AnimatedOpacity(
-                  opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 250), child: child),
-          errorBuilder: (context, e, s) => _blank(context, box, small: !galleryStyle),
+        children.add(NearViewport(
+          child: Image(
+            image: ResizeImage.resizeIfNeeded(target, null, NetworkImage(ph.url)),
+            fit: fit,
+            semanticLabel: model.name,
+            gaplessPlayback: true,
+            frameBuilder: (context, child, frame, sync) => sync
+                ? child
+                : AnimatedOpacity(
+                    opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 250), child: child),
+            errorBuilder: (context, e, s) => _blank(context, box, small: !galleryStyle),
+          ),
         ));
         if (ph.fromDesigner && model.author.isNotEmpty && !compact) {
           children.add(Positioned(right: 6, bottom: 6, child: _credit(model.author)));
@@ -328,6 +331,68 @@ class _CirclePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CirclePainter old) => old.c != c || old.r != r || old.color != color;
+}
+
+/// Builds [child] only once this spot comes near the screen, so photos
+/// further down the page download when the customer scrolls to them.
+class NearViewport extends StatefulWidget {
+  const NearViewport({super.key, required this.child, this.margin = 500});
+  final Widget child;
+
+  /// How far below (or above) the screen to start loading, in pixels.
+  final double margin;
+
+  @override
+  State<NearViewport> createState() => _NearViewportState();
+}
+
+class _NearViewportState extends State<NearViewport> {
+  bool _near = false;
+  ScrollPosition? _position;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_near) return;
+    _position?.removeListener(_check);
+    _position = Scrollable.maybeOf(context)?.position;
+    _position?.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void didUpdateWidget(NearViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The page was rebuilt (filters, search…): this spot may have moved
+    // onto the screen without any scrolling.
+    if (!_near) WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  void _check() {
+    if (_near || !mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+      return;
+    }
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final screen = MediaQuery.sizeOf(context).height;
+    if (top < screen + widget.margin && top + box.size.height > -widget.margin) {
+      _position?.removeListener(_check);
+      _position = null;
+      setState(() => _near = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_check);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _near ? widget.child : const SizedBox.expand();
 }
 
 /// Rounded dashed border, for the « no result » box.

@@ -5,6 +5,7 @@ import 'data/basket_store_web.dart';
 import 'data/loader.dart';
 import 'ui/basket_ui.dart';
 import 'ui/detail.dart';
+import 'ui/first_frame_web.dart';
 import 'ui/home_page.dart';
 import 'ui/scope.dart';
 import 'ui/theme.dart';
@@ -31,6 +32,12 @@ class _TeriiPrintAppState extends State<TeriiPrintApp> {
   @override
   void initState() {
     super.initState();
+    // Draw the page first (header, banner, « Comment commander », footer),
+    // then fetch the models, so the static page never waits for them.
+    firstFramePainted().then((_) => _loadCatalogue());
+  }
+
+  void _loadCatalogue() {
     loadCatalogue().then(
       (c) {
         _basket.prune(c);

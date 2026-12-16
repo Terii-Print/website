@@ -97,17 +97,57 @@ class _HomePageState extends State<HomePage> {
   Widget _shop(BuildContext context, CatalogueState state) {
     final p = context.tp;
     final cat = state.catalogue;
-    if (cat == null) {
+    if (cat == null && state.error != null) {
       return Band(
         child: SizedBox(
           height: 240,
           child: Center(
-            child: state.error == null
-                ? CircularProgressIndicator(color: p.sea)
-                : Text('Le catalogue n’a pas pu être chargé. Réessayez dans un instant.',
-                    textAlign: TextAlign.center, style: body(16, color: p.muted)),
+            child: Text('Le catalogue n’a pas pu être chargé. Réessayez dans un instant.',
+                textAlign: TextAlign.center, style: body(16, color: p.muted)),
           ),
         ),
+      );
+    }
+    if (cat == null) {
+      // Same layout as the loaded section, with grey cards in place of the
+      // models: nothing moves when they arrive.
+      return Band(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 14,
+              runSpacing: 6,
+              children: [
+                Text('Les modèles', style: title(clampVw(context, 26, 3.6, 36), color: p.ink)),
+                Semantics(
+                  liveRegion: true,
+                  child: Text('Chargement des modèles…', style: body(16, weight: FontWeight.w700, color: p.muted)),
+                ),
+              ],
+            ),
+          ),
+          _SearchBox(controller: _search, onChanged: (v) => _set(() => _q = v.trim())),
+          const SizedBox(height: 12),
+          ExcludeSemantics(
+            child: _ChipRow(children: [
+              for (final w in const [54.0, 150.0, 96.0, 84.0, 76.0])
+                Container(
+                  width: w,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: p.card,
+                    border: Border.all(color: p.line, width: 2),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+            ]),
+          ),
+          ExcludeSemantics(child: _MoreFilters(open: false, onToggle: () {}, children: const [])),
+          _Grid(children: [for (var i = 0; i < 8; i++) const _SkeletonCard()]),
+        ]),
       );
     }
     final live = cat.live;
@@ -172,7 +212,7 @@ class _HomePageState extends State<HomePage> {
             ),
           )
         else
-          _Grid(models: shown, catalogue: cat),
+          _Grid(children: [for (final m in shown) ModelCard(model: m, catalogue: cat)]),
         if (rest > 0)
           Padding(
             padding: const EdgeInsets.only(top: 22, bottom: 4),
@@ -549,9 +589,8 @@ class _FilterGroup extends StatelessWidget {
 // ------------------------------------------------------------------ grid
 
 class _Grid extends StatelessWidget {
-  const _Grid({required this.models, required this.catalogue});
-  final List<Model> models;
-  final Catalogue catalogue;
+  const _Grid({required this.children});
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
@@ -562,17 +601,15 @@ class _Grid extends StatelessWidget {
       final minTile = math.min(.46 * w, 240.0);
       final cols = vw <= 440 ? 2 : math.max(1, ((w + gap) / (minTile + gap)).floor());
       final rows = <Widget>[];
-      for (var i = 0; i < models.length; i += cols) {
+      for (var i = 0; i < children.length; i += cols) {
         rows.add(Padding(
-          padding: EdgeInsets.only(bottom: i + cols < models.length ? gap : 0),
+          padding: EdgeInsets.only(bottom: i + cols < children.length ? gap : 0),
           child: IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (var j = 0; j < cols; j++) ...[
                 if (j > 0) SizedBox(width: gap),
                 Expanded(
-                  child: i + j < models.length
-                      ? ModelCard(model: models[i + j], catalogue: catalogue)
-                      : const SizedBox.shrink(),
+                  child: i + j < children.length ? children[i + j] : const SizedBox.shrink(),
                 ),
               ],
             ]),
@@ -581,6 +618,49 @@ class _Grid extends StatelessWidget {
       }
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
     });
+  }
+}
+
+/// Grey card shown while the models load.
+class _SkeletonCard extends StatelessWidget {
+  const _SkeletonCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.tp;
+    Widget bar(double width, double height, [Color? color]) => FractionallySizedBox(
+          widthFactor: width,
+          alignment: Alignment.centerLeft,
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(color: color ?? p.line, borderRadius: BorderRadius.circular(6)),
+          ),
+        );
+    return ExcludeSemantics(
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: p.card,
+          border: Border.all(color: p.line),
+          borderRadius: BorderRadius.circular(TP.radius),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AspectRatio(aspectRatio: 1, child: ColoredBox(color: p.tint)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              bar(.7, 16),
+              const SizedBox(height: 10),
+              bar(1, 10),
+              const SizedBox(height: 6),
+              bar(.8, 10),
+              const SizedBox(height: 16),
+              bar(.4, 16, p.coral.withValues(alpha: .25)),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }
 
@@ -702,13 +782,16 @@ class SiteFooter extends StatelessWidget {
         Text('Objets imprimés à la commande, en PLA. Prix en francs Pacifique (frs).', style: body(14, color: small)),
       ]),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Shop details come with the model list: nothing shows until then.
         if (s != null && s.shopPlace.trim().isNotEmpty) ...[
           line('Où nous trouver', s.shopPlace.trim()),
           const SizedBox(height: 4),
         ],
-        line('Contact', contact),
-        const SizedBox(height: 4),
-        line('N° TAHITI', tahiti),
+        if (s != null) ...[
+          line('Contact', contact),
+          const SizedBox(height: 4),
+          line('N° TAHITI', tahiti),
+        ],
       ]),
       Text(
         'Les modèles 3D appartiennent à leurs auteurs et sont utilisés selon leur licence, créditée sur chaque fiche. '
