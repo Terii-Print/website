@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/catalogue.dart';
+import 'basket_ui.dart';
 import 'scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -108,6 +109,7 @@ class DetailSheet extends StatefulWidget {
 class _DetailSheetState extends State<DetailSheet> {
   final _gallery = PageController();
   String? _chosen;
+  int _qty = 1;
   bool _init = false;
 
   @override
@@ -285,45 +287,46 @@ class _DetailSheetState extends State<DetailSheet> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
   }
 
-  String _message(Catalogue cat, Model m) {
-    final req = m.required.map((c) => cat.colour(c.colourId).name).join(' + ');
-    final c = _chosen != null ? cat.colour(_chosen!).name : req;
-    final price = formatPrice(m.price).replaceAll('\u00A0', ' ');
-    return 'Ia ora na Terii Print ! Je voudrais commander : ${m.name}'
-        '${c.isNotEmpty ? ' (couleur : $c)' : ''}, $price. Merci !';
-  }
-
   Widget _orderArea(BuildContext context, Catalogue cat, Model m) {
     final p = context.tp;
-    final s = cat.settings;
     final note = body(14, color: p.muted);
-    if (m.choice.length > 1 && _chosen == null) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TpButton('Commander', wide: true, onTap: () => toast(context, 'Choisissez d’abord une couleur.')),
-        const SizedBox(height: 6),
-        Text('Choisissez d’abord une couleur ci-dessus.', style: note),
-      ]);
+    final basket = BasketScope.of(context);
+    final nav = Navigator.of(context);
+    final needColour = m.choice.length > 1 && _chosen == null;
+    final inBasket = basket.quantityOf(m.id);
+
+    void add() {
+      if (needColour) {
+        toast(context, 'Choisissez d’abord une couleur.');
+        return;
+      }
+      basket.add(m.id, m.choice.isEmpty ? null : _chosen, _qty);
+      final n = _qty;
+      setState(() => _qty = 1);
+      toast(context, n > 1 ? '$n ajoutés au panier' : 'Ajouté au panier',
+          action: 'Voir le panier', onAction: () => openBasket(nav));
     }
-    final msg = _message(cat, m);
-    final href = s.contactSet ? contactLink(s, msg) : '';
-    if (href.startsWith('https:')) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TpButton('Commander', wide: true, onTap: () {
-          if (s.contactType == 'instagram') copyText(context, msg);
-          openUrl(href);
-        }),
-        const SizedBox(height: 6),
-        Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
-          Text(
-            'Ouvre ${contactTypes[s.contactType]} avec votre message déjà écrit.'
-            '${s.contactType == 'instagram' ? ' Le message est copié : collez-le dans la conversation.' : ''}',
-            style: note,
-          ),
-          TextLink('Copier le message', size: 14, onTap: () => copyText(context, msg)),
-        ]),
-      ]);
-    }
-    return TpButton('Commander', wide: true, onTap: () => showOrderDialog(context, s, msg));
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        QtyStepper(value: _qty, onChanged: (v) => setState(() => _qty = v)),
+        const SizedBox(width: 12),
+        Expanded(child: TpButton('Ajouter au panier', wide: true, onTap: add)),
+      ]),
+      if (needColour)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('Choisissez d’abord une couleur ci-dessus.', style: note),
+        ),
+      if (inBasket > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('Déjà dans votre panier : $inBasket', style: body(14, weight: FontWeight.w700, color: p.ink)),
+            TextLink('Voir le panier', size: 14, onTap: () => openBasket(nav)),
+          ]),
+        ),
+    ]);
   }
 
   Widget _credit(BuildContext context, Model m) {

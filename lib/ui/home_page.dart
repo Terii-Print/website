@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/catalogue.dart';
+import 'basket_ui.dart';
 import 'pics.dart';
 import 'scope.dart';
 import 'theme.dart';
@@ -188,10 +189,11 @@ class _HomePageState extends State<HomePage> {
 // ------------------------------------------------------------------ header
 
 class SiteHeader extends StatelessWidget {
-  const SiteHeader({super.key, this.onTop, this.onModels, this.trailing});
+  const SiteHeader({super.key, this.onTop, this.onModels, this.trailing, this.showBasket = true});
   final VoidCallback? onTop;
   final VoidCallback? onModels;
   final Widget? trailing;
+  final bool showBasket;
 
   @override
   Widget build(BuildContext context) {
@@ -236,6 +238,7 @@ class SiteHeader extends StatelessWidget {
                   ),
                 ),
               ),
+            if (showBasket) ...[const SizedBox(width: 10), const BasketButton()],
             ?trailing,
           ]),
         ),
@@ -271,7 +274,7 @@ class _Hero extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 430),
           child: Text(
             'Animaux articulés, fidgets et porte-clés, imprimés à la commande dans notre petit atelier. '
-            'Choisissez un modèle et sa couleur, puis envoyez-nous un message.',
+            'Remplissez votre panier, puis envoyez-nous votre commande par message.',
             style: body(17, color: const Color(0xFFE6FBFC)),
           ),
         ),
@@ -333,8 +336,8 @@ class _HowToOrder extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.tp;
     const steps = [
-      ('Choisissez', 'Un modèle, puis sa couleur quand elle est au choix.'),
-      ('Appuyez sur « Commander »', 'Votre message est déjà écrit, il n’y a plus qu’à l’envoyer.'),
+      ('Remplissez votre panier', 'Choisissez vos modèles, leur couleur quand elle est au choix, et la quantité.'),
+      ('Envoyez la commande', 'Votre message est déjà écrit, il n’y a plus qu’à l’envoyer. Pas de paiement en ligne.'),
       ('On vous répond', 'Chaque objet est imprimé pour vous : on vous dit le délai, puis on convient du retrait ou de la livraison.'),
     ];
     return Band(

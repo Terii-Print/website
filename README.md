@@ -1,7 +1,8 @@
 # Terii Print — site vitrine (Flutter)
 
 The shop's display website: customers browse the 3D-printed models, filter them,
-open a model and send an order message. No cart, no payment, no 3D files.
+fill a basket and send the order as one prepared message. No online payment,
+no 3D files.
 
 It is a Flutter web app, published on GitHub Pages. **The catalogue is a set of
 CSV files**, so adding or changing a model never needs code: edit a CSV, add
@@ -111,8 +112,27 @@ model online doesn't show.
 | `tahiti_number` | N° TAHITI shown in the footer |
 | `shop_place` | Where the prints are sold, shown in the footer |
 
-While `contact_type` is empty, « Commander » shows the order message to copy,
-and the footer says « [coordonnées à compléter] ».
+While `contact_type` is empty, « Envoyer la commande » shows the order message
+to copy, and the footer says « [coordonnées à compléter] ».
+
+### The basket
+
+Customers pick a colour and a quantity on a model's page, then « Ajouter au
+panier ». The « Panier » button in the header (link `…/#/panier`) lists the
+items with the total in frs. « Envoyer la commande » opens the contact channel
+with the whole order written, for example:
+
+```
+Ia ora na Terii Print ! Je voudrais commander :
+- 2 × T-rex articulé (couleur : Orange) : 2 000 frs
+- 1 × Porte-clés ananas (couleur : Jaune + Vert) : 800 frs
+Total : 2 800 frs. Merci !
+```
+
+The basket stays in the customer's browser (it survives closing the page) and
+nothing is stored on a server: the order exists once they send the message.
+Prices come from models.csv each time, and a model that is hidden or taken off
+the site leaves the baskets by itself.
 
 ---
 

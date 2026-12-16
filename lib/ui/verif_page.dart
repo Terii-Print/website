@@ -23,6 +23,7 @@ class VerifPage extends StatelessWidget {
       child: Scaffold(
         body: Column(children: [
           SiteHeader(
+            showBasket: false,
             onTop: () => Navigator.of(context).pushReplacementNamed('/'),
             trailing: TpButton('Voir le site',
                 kind: BtnKind.ghost,

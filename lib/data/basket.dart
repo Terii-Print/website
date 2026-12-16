@@ -1,0 +1,144 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import 'catalogue.dart';
+
+/// One line of the basket: a model, the colour the customer chose (for
+/// single-colour prints), and how many.
+class BasketLine {
+  BasketLine(this.modelId, this.colourId, this.qty);
+  final String modelId;
+
+  /// Chosen colour; null for multicolour prints, whose colours are fixed.
+  final String? colourId;
+  int qty;
+
+  Map<String, Object?> toJson() => {'id': modelId, if (colourId != null) 'c': colourId, 'q': qty};
+}
+
+/// Where the basket is kept between visits (the browser's local storage).
+abstract class BasketStore {
+  String? read();
+  void write(String data);
+}
+
+/// The customer's basket. It lives in their browser only: the order is sent
+/// as one message, there is no payment and nothing is stored on a server.
+class Basket extends ChangeNotifier {
+  Basket({this.store}) {
+    _load();
+  }
+
+  static const maxQty = 20;
+  final BasketStore? store;
+  final List<BasketLine> _lines = [];
+
+  List<BasketLine> get lines => List.unmodifiable(_lines);
+  bool get isEmpty => _lines.isEmpty;
+
+  /// Number of items, quantities included.
+  int get count => _lines.fold(0, (s, l) => s + l.qty);
+
+  BasketLine? _find(String modelId, String? colourId) {
+    for (final l in _lines) {
+      if (l.modelId == modelId && l.colourId == colourId) return l;
+    }
+    return null;
+  }
+
+  int quantityOf(String modelId) => _lines.where((l) => l.modelId == modelId).fold(0, (s, l) => s + l.qty);
+
+  /// Adds [qty] items; the same model in the same colour goes on one line.
+  void add(String modelId, String? colourId, [int qty = 1]) {
+    final line = _find(modelId, colourId);
+    if (line == null) {
+      _lines.add(BasketLine(modelId, colourId, qty.clamp(1, maxQty)));
+    } else {
+      line.qty = (line.qty + qty).clamp(1, maxQty);
+    }
+    _changed();
+  }
+
+  void setQty(BasketLine line, int qty) {
+    if (!_lines.contains(line)) return;
+    if (qty <= 0) {
+      _lines.remove(line);
+    } else {
+      line.qty = qty.clamp(1, maxQty);
+    }
+    _changed();
+  }
+
+  void remove(BasketLine line) {
+    _lines.remove(line);
+    _changed();
+  }
+
+  void clear() {
+    _lines.clear();
+    _changed();
+  }
+
+  /// Drops lines whose model is no longer online, or whose colour is no
+  /// longer offered, after the catalogue changed.
+  void prune(Catalogue cat) {
+    final before = _lines.length;
+    _lines.removeWhere((l) {
+      final m = cat.byId(l.modelId);
+      if (m == null || !m.live) return true;
+      return l.colourId == null ? m.choice.isNotEmpty : !m.choice.contains(l.colourId);
+    });
+    if (_lines.length != before) _changed();
+  }
+
+  /// Total in frs, from today's prices in the catalogue.
+  int total(Catalogue cat) => _lines.fold(0, (s, l) => s + (cat.byId(l.modelId)?.price ?? 0) * l.qty);
+
+  /// The colour as the customer will read it: the chosen one, or the
+  /// colours of a multicolour print.
+  static String colourText(Catalogue cat, Model m, String? colourId) {
+    if (colourId != null) return cat.colour(colourId).name;
+    return m.required.map((c) => cat.colour(c.colourId).name).join(' + ');
+  }
+
+  /// The order, ready to send by WhatsApp, Messenger, SMS or e-mail.
+  String message(Catalogue cat) {
+    String price(int n) => formatPrice(n).replaceAll(' ', ' ');
+    final b = StringBuffer('Ia ora na Terii Print ! Je voudrais commander :\n');
+    for (final l in _lines) {
+      final m = cat.byId(l.modelId);
+      if (m == null) continue;
+      final c = colourText(cat, m, l.colourId);
+      b.write('- ${l.qty} × ${m.name}${c.isEmpty ? '' : ' (couleur : $c)'} : ${price(m.price * l.qty)}\n');
+    }
+    b.write('Total : ${price(total(cat))}. Merci !');
+    return b.toString();
+  }
+
+  void _changed() {
+    try {
+      store?.write(jsonEncode(_lines.map((l) => l.toJson()).toList()));
+    } catch (_) {
+      // Storage full or blocked: the basket still works for this visit.
+    }
+    notifyListeners();
+  }
+
+  void _load() {
+    try {
+      final raw = store?.read();
+      if (raw == null || raw.isEmpty) return;
+      for (final e in jsonDecode(raw) as List) {
+        final m = e as Map<String, dynamic>;
+        final id = m['id'];
+        final q = m['q'];
+        if (id is String && q is int && q > 0) {
+          _lines.add(BasketLine(id, m['c'] as String?, q.clamp(1, maxQty)));
+        }
+      }
+    } catch (_) {
+      _lines.clear();
+    }
+  }
+}

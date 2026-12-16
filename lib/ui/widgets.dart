@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -232,6 +233,7 @@ class PhotoTile extends StatelessWidget {
     this.photo,
     this.overlay,
     this.galleryStyle = false,
+    this.compact = false,
   });
 
   final Model model;
@@ -241,6 +243,9 @@ class PhotoTile extends StatelessWidget {
   final Photo? photo;
   final Widget? overlay;
   final bool galleryStyle;
+
+  /// Small thumbnail (basket): no credit, no « Photo bientôt » label.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +268,7 @@ class PhotoTile extends StatelessWidget {
                   opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 250), child: child),
           errorBuilder: (context, e, s) => _blank(context, box, small: !galleryStyle),
         ));
-        if (ph.fromDesigner && model.author.isNotEmpty) {
+        if (ph.fromDesigner && model.author.isNotEmpty && !compact) {
           children.add(Positioned(right: 6, bottom: 6, child: _credit(model.author)));
         }
       } else {
@@ -285,28 +290,29 @@ class PhotoTile extends StatelessWidget {
     final w = box.maxWidth, h = box.maxHeight;
     final tone = toneOf(model, catalogue);
     final r = .34 * math.sqrt(math.pow(w / 2, 2) + math.pow(.54 * h, 2));
-    final picSize = galleryStyle ? .38 * h : .46 * w;
+    final picSize = compact ? .64 * w : galleryStyle ? .38 * h : .46 * w;
     return Stack(fit: StackFit.expand, children: [
       CustomPaint(painter: _CirclePainter(Offset(w / 2, .46 * h), r, tone.withValues(alpha: .22))),
       Positioned(
         left: (w - picSize) / 2,
-        top: (h - picSize) / 2 - .04 * w,
+        top: (h - picSize) / 2 - (compact ? 0 : .04 * w),
         width: picSize,
         height: picSize,
         child: modelPic(context, model, catalogue, size: picSize),
       ),
-      Positioned(
-        bottom: 9,
-        left: 0,
-        right: 0,
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-            decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(999)),
-            child: Text('Photo bientôt', style: body(13, weight: FontWeight.w800, color: p.muted, height: 1.5)),
+      if (!compact)
+        Positioned(
+          bottom: 9,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(999)),
+              child: Text('Photo bientôt', style: body(13, weight: FontWeight.w800, color: p.muted, height: 1.5)),
+            ),
           ),
         ),
-      ),
     ]);
   }
 }
@@ -357,20 +363,68 @@ class _DashPainter extends CustomPainter {
   bool shouldRepaint(_DashPainter old) => old.color != color;
 }
 
-/// Short message at the bottom of the screen.
-void toast(BuildContext context, String text) {
+OverlayEntry? _toastEntry;
+Timer? _toastTimer;
+
+void _hideToast() {
+  _toastTimer?.cancel();
+  _toastTimer = null;
+  _toastEntry?.remove();
+  _toastEntry = null;
+}
+
+/// Short message at the bottom of the screen, above any open sheet, with an
+/// optional action (« Annuler », « Voir le panier »).
+void toast(BuildContext context, String text, {String? action, VoidCallback? onAction}) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
   final p = context.tp;
-  final m = ScaffoldMessenger.maybeOf(context);
-  if (m == null) return;
-  m.hideCurrentSnackBar();
-  m.showSnackBar(SnackBar(
-    behavior: SnackBarBehavior.floating,
-    backgroundColor: p.ink,
-    elevation: 6,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-    duration: const Duration(milliseconds: 3500),
-    content: Text(text, textAlign: TextAlign.center, style: body(16, weight: FontWeight.w800, color: p.bg)),
-  ));
+  _hideToast();
+  final entry = OverlayEntry(builder: (ctx) {
+    return Positioned(
+      left: 12,
+      right: 12,
+      bottom: 18 + MediaQuery.paddingOf(ctx).bottom,
+      child: Center(
+        child: Semantics(
+          liveRegion: true,
+          child: Material(
+            color: p.ink,
+            elevation: 6,
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, action == null ? 20 : 10, 12),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(
+                  child: Text(text,
+                      textAlign: TextAlign.center, style: body(16, weight: FontWeight.w800, color: p.bg, height: 1.3)),
+                ),
+                if (action != null) ...[
+                  const SizedBox(width: 8),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      _hideToast();
+                      onAction?.call();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      child: Text(action,
+                          style: body(16, weight: FontWeight.w800, color: TP.sun, height: 1.3)
+                              .copyWith(decoration: TextDecoration.underline, decorationColor: TP.sun)),
+                    ),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  });
+  _toastEntry = entry;
+  overlay.insert(entry);
+  _toastTimer = Timer(Duration(milliseconds: action == null ? 3500 : 6000), _hideToast);
 }
 
 Future<void> copyText(BuildContext context, String text) async {
