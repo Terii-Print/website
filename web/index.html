@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <!--
+    The base href is replaced by `flutter build web --base-href /name/`.
+    On GitHub Pages the workflow sets it to /<repository-name>/.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terii Print · Petits trésors imprimés en 3D à Tahiti</title>
+  <meta name="description" content="Vitrine de Terii Print, petit atelier d’impression 3D à Tahiti : animaux articulés, fidgets, porte-clés et petites décos. Choisissez un modèle et sa couleur, puis commandez par message.">
+  <meta name="theme-color" content="#085661">
+
+  <meta property="og:title" content="Terii Print · Petits trésors imprimés en 3D à Tahiti">
+  <meta property="og:description" content="Animaux articulés, fidgets et porte-clés, imprimés à la commande à Tahiti.">
+  <meta property="og:type" content="website">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Terii Print">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #f3f9f9; }
+    @media (prefers-color-scheme: dark) { html, body { background: #0a181c; } }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; background: #0c7782; color: #fff; font: 700 22px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+      transition: opacity .3s;
+    }
+    #splash small { font-weight: 600; font-size: 15px; color: #e6fbfc; }
+    #splash .dot { width: 54px; height: 54px; border-radius: 50%; background: #ffc23d; animation: bob 1.2s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-8px); } }
+    @media (prefers-reduced-motion: reduce) { #splash .dot { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="splash" aria-live="polite">
+    <div class="dot" aria-hidden="true"></div>
+    <div>Terii Print</div>
+    <small>Chargement des modèles…</small>
+  </div>
+  <noscript>
+    <p style="font-family:sans-serif;padding:24px">Terii Print : activez JavaScript pour voir nos modèles imprimés en 3D à Tahiti.</p>
+  </noscript>
+  <script>
+    // Hide the loading screen once Flutter has drawn its first frame.
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (s) { s.style.opacity = '0'; setTimeout(function () { s.remove(); }, 350); }
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

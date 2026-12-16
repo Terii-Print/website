@@ -1,0 +1,12 @@
+# Text files are stored with LF line ends; Git converts them for Windows.
+* text=auto
+
+# CSV files keep Windows line ends, as Excel writes them.
+*.csv text eol=crlf
+
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.ttf binary

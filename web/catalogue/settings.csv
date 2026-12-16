@@ -1,0 +1,5 @@
+key,value,help
+contact_type,,"How customers order: whatsapp, messenger, instagram, phone or email. Empty = « coordonnées à compléter »."
+contact_value,,"Number, page or account, e.g. +689 87 12 34 56 or @teriiprint"
+tahiti_number,,"N° TAHITI shown in the footer"
+shop_place,"Terii Photo, face au marché de Papeete","Where customers can find the prints (shown in the footer). Empty = hidden."

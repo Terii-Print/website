@@ -1,0 +1,161 @@
+# Terii Print — site vitrine (Flutter)
+
+The shop's display website: customers browse the 3D-printed models, filter them,
+open a model and send an order message. No cart, no payment, no 3D files.
+
+It is a Flutter web app, published on GitHub Pages. **The catalogue is a set of
+CSV files**, so adding or changing a model never needs code: edit a CSV, add
+photos, push, and the site updates itself in a few minutes.
+
+```
+web/catalogue/
+  models.csv        one line per model (the database)
+  colours.csv       the shared list of filament colours
+  categories.csv    the category chips (Animaux marins, Porte-clés…)
+  settings.csv      contact channel, N° TAHITI, where to find the prints
+  photos/<folder>/  the photos of each model
+  photos.json       list of the photos (made automatically, see below)
+lib/                the app (Dart)
+tool/index_photos.dart   lists the photos into photos.json
+test/               checks the CSV files before each deployment
+.github/workflows/deploy.yml   builds and publishes on GitHub Pages
+```
+
+---
+
+## Editing the catalogue
+
+Open the CSV files in Excel, LibreOffice, or directly on GitHub (pencil icon).
+In Excel, save as **« CSV UTF-8 »** to keep accents. Comma or semicolon
+separators both work (French Excel writes semicolons).
+
+### models.csv
+
+| Column | What it holds | Example |
+|---|---|---|
+| `id` | Unique name, lowercase, no spaces. Used in the link `#/modele/<id>` | `flexi-rex` |
+| `visible` | `yes` to show the model, `no` to hide it. Hiding never deletes anything | `yes` |
+| `name` | French name shown to customers | `T-rex articulé` |
+| `description` | One short French sentence | `Le grand classique qui se tortille…` |
+| `category` | An `id` from categories.csv | `animaux` |
+| `price` | Price in frs, digits only | `1000` |
+| `availability` | `sur-commande` (default) or `disponible` | `sur-commande` |
+| `colours_required` | Multicolour prints: every colour needed, separated by `;`. What each colour is for can go in brackets | `jaune (fruit); vert (couronne)` |
+| `colours_choice` | Single-colour prints: the colours the customer picks from, separated by `;` | `vert; orange` |
+| `material` | Shown on the model page | `PLA` |
+| `grams_per_item` | Filament per item, for the filament list. Empty = « à mesurer » | `19` |
+| `size` | Shown on the model page | `≈ 8 × 7 cm` |
+| `toy` | `yes` adds « Ne convient pas aux enfants de moins de 3 ans » | `yes` |
+| `photo_folder` | Folder under `photos/`. Empty = same as `id` | `flexi-rex` |
+| `photo_fit` | `contain` shows the whole photo instead of cropping it square | |
+| `icon` | Drawing shown while there is no photo: turtle, shark, fish, manta, octopus, star, dino, lizard, dragon, flower, cube, wheel, cone, egg, slider, pineapple, keyring. Empty = the category's drawing | `dino` |
+| `original_title` | Title on the model page (credit) | `Flexi Rex with stronger links` |
+| `author` | Designer (credit, and « Photo : author ») | `DrLex` |
+| `site` | Where the model is published | `Printables` |
+| `url` | Link to the model page (https://…) | |
+| `licence` | `cc0`, `cc-by`, `cc-by-sa`, `cc-by-nd`, `paid`… The label from the model page also works (`CC BY-SA 4.0`) | `cc-by-sa` |
+| `licence_name`, `licence_url` | Shown in the credit. Empty = filled in from the licence | |
+| `licence_end` | End date of a paid licence, `2027-06-30` or `30/06/2027`. After that date the model hides itself | |
+| `changes` | Changes made to the model, in French (shown in the credit) | `Imprimé à 75 % de la taille d’origine` |
+| `attribution` | Extra credit asked by the author: a link, or a sentence such as « Remix de … » | |
+| `makes` | Number of real makes by other people | `2828` |
+| `to_check` | Anything written here keeps the model off the site, with this reason on the check page | |
+| `checked_on` | Date the licence was last checked | `2026-12-09` |
+
+The number of colours (used by the filters) is worked out by the site: every
+required colour, plus one if the customer picks a colour.
+
+### colours.csv
+
+`id,name,hex,hex2,material` — each colour once. Models point to the `id` (or
+the name). `hex2` gives a second tint for silk multicolour filament.
+
+### categories.csv
+
+`id,label,icon` — the chips above the grid, in this order. A category with no
+model online doesn't show.
+
+### settings.csv
+
+| key | value |
+|---|---|
+| `contact_type` | `whatsapp`, `messenger`, `instagram`, `phone` (SMS) or `email` |
+| `contact_value` | Number, page or account: `+689 87 12 34 56`, `@teriiprint` |
+| `tahiti_number` | N° TAHITI shown in the footer |
+| `shop_place` | Where the prints are sold, shown in the footer |
+
+While `contact_type` is empty, « Commander » shows the order message to copy,
+and the footer says « [coordonnées à compléter] ».
+
+---
+
+## Photos
+
+Each model has a folder: `web/catalogue/photos/<photo_folder>/`. Put JPEG,
+PNG or WebP files in it, about 1200 px on the long side.
+
+- **Your own photos come first**, sorted by file name (`1.jpg`, `2.jpg`…).
+- Files whose name starts with **`createur`** are the designer's photos. They
+  show « Photo : <author> » and come after yours. Only use them when the
+  model's licence covers the designer's images, and never use photos from
+  other people's makes.
+- No photo: the card shows a drawing and « Photo bientôt ».
+
+A web page can't list a folder, so the site reads `photos.json`. The GitHub
+workflow rebuilds it at every deployment. To see new photos when testing on
+your computer, run `dart run tool/index_photos.dart` first.
+
+---
+
+## Rules: when a model shows
+
+A model with `visible = yes` shows only if all of these pass (same rules as
+the prototype):
+
+- licence allows selling prints: CC0, CC BY, CC BY-SA, CC BY-ND (no changes),
+  or a paid licence with an end date that hasn't passed. NC, personal-use and
+  unknown licences are refused;
+- at least 1 make; between 1 and 8 colours, all present in colours.csv;
+- full credit for CC BY licences (title, author, https link, licence);
+- a name and a price; `to_check` empty.
+
+**Check page:** open `…/#/verif` on the site (it isn't linked anywhere). It
+lists the models blocked by a rule and why, the hidden ones, problems in the
+files, and the filament needed by the models online.
+
+---
+
+## Run it on your computer
+
+Install Flutter (stable), then in this folder:
+
+```
+flutter pub get
+dart run tool/index_photos.dart
+flutter run -d chrome
+```
+
+`flutter test` checks the CSV files; `flutter build web` makes the site in
+`build/web`.
+
+## Publish on GitHub Pages
+
+1. Create a repository on GitHub (for example `teriiprint-site`). GitHub Pages
+   is free for public repositories: everything in this folder, hidden models
+   included, will be readable by anyone. Keep licence proofs, costs and private
+   notes elsewhere (they stay in `TeriiPrint\website\licences`).
+2. Push this folder:
+   ```
+   git remote add origin https://github.com/<user>/teriiprint-site.git
+   git push -u origin main
+   ```
+3. On GitHub: **Settings > Pages > Build and deployment > Source: GitHub Actions**.
+4. The **Actions** tab shows « Publier le site ». When it is green, the site is
+   at `https://<user>.github.io/teriiprint-site/`.
+
+Every push to `main` publishes again. For a custom domain, add it in
+Settings > Pages and set a repository variable `BASE_HREF` to `/`.
+
+---
+
+Fonts: Fredoka and Nunito (SIL Open Font License, see `assets/fonts/`).

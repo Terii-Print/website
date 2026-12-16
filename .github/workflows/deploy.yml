@@ -1,0 +1,64 @@
+# Builds the site and publishes it on GitHub Pages at every push to main.
+# One-time setup on GitHub: Settings > Pages > Build and deployment >
+# Source: "GitHub Actions".
+name: Publier le site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - run: flutter pub get
+
+      # List the photos of each model folder (web/catalogue/photos.json).
+      - run: dart run tool/index_photos.dart
+
+      # Stops here if a CSV file can't be read, so a broken file never
+      # replaces the site that is online.
+      - run: flutter test
+
+      # The site lives at https://<user>.github.io/<repository>/, so every
+      # link starts with /<repository>/. A repository named <user>.github.io,
+      # or a custom domain (set the BASE_HREF variable to "/"), uses "/".
+      - name: Build
+        run: |
+          BASE="/${{ github.event.repository.name }}/"
+          if [[ "${{ github.event.repository.name }}" == *.github.io ]]; then BASE="/"; fi
+          if [ -n "${{ vars.BASE_HREF }}" ]; then BASE="${{ vars.BASE_HREF }}"; fi
+          flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --base-href "$BASE"
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
