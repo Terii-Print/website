@@ -89,8 +89,8 @@ without questions. `python tool/add_model.py --help` lists them all.
 | `to_check` | Anything written here keeps the model off the site, with this reason on the check page | |
 | `checked_on` | Date the licence was last checked | `2026-12-09` |
 
-The number of colours (used by the filters) is worked out by the site: every
-required colour, plus one if the customer picks a colour.
+The number of colours is worked out by the site: every required colour, plus
+one if the customer picks a colour. A model needs between 1 and 8.
 
 ### colours.csv
 

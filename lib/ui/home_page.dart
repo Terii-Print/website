@@ -12,7 +12,6 @@ import 'widgets.dart';
 const _pageSize = 24;
 
 const _prices = [('', 'Tous les prix'), ('800', 'Jusqu’à 800\u00A0frs'), ('1500', 'Jusqu’à 1\u00A0500\u00A0frs'), ('3000', 'Jusqu’à 3\u00A0000\u00A0frs')];
-const _counts = [('', 'Toutes'), ('1', '1 couleur'), ('2', '2 couleurs'), ('3', '3 ou plus')];
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -27,7 +26,7 @@ class _HomePageState extends State<HomePage> {
   final _howKey = GlobalKey();
   final _search = TextEditingController();
 
-  String _cat = 'tous', _q = '', _colour = '', _n = '', _price = '';
+  String _cat = 'tous', _q = '', _price = '';
   int _shown = _pageSize;
   bool _moreOpen = false;
 
@@ -52,7 +51,7 @@ class _HomePageState extends State<HomePage> {
         _shown = _pageSize;
       });
 
-  bool get _filtered => _cat != 'tous' || _q.isNotEmpty || _colour.isNotEmpty || _n.isNotEmpty || _price.isNotEmpty;
+  bool get _filtered => _cat != 'tous' || _q.isNotEmpty || _price.isNotEmpty;
 
   List<Model> _results(Catalogue cat) {
     final q = normalize(_q);
@@ -68,9 +67,6 @@ class _HomePageState extends State<HomePage> {
         ].join(' '));
         if (!hay.contains(q)) return false;
       }
-      if (_colour.isNotEmpty && !m.colourIds.contains(_colour)) return false;
-      final n = m.colourCount;
-      if ((_n == '1' && n != 1) || (_n == '2' && n != 2) || (_n == '3' && n < 3)) return false;
       if (_price.isNotEmpty && m.price > int.parse(_price)) return false;
       return true;
     }).toList();
@@ -120,12 +116,6 @@ class _HomePageState extends State<HomePage> {
       for (final c in cat.categories)
         if (live.any((m) => m.category == c.id)) (c.id, c.label),
     ];
-    final usedColours = <String>[];
-    for (final m in live) {
-      for (final id in m.colourIds) {
-        if (!usedColours.contains(id)) usedColours.add(id);
-      }
-    }
     final shown = results.take(_shown).toList();
     final rest = results.length - shown.length;
 
@@ -149,7 +139,7 @@ class _HomePageState extends State<HomePage> {
                     _search.clear();
                     _set(() {
                       _cat = 'tous';
-                      _q = _colour = _n = _price = '';
+                      _q = _price = '';
                     });
                   }),
                 ],
@@ -166,14 +156,6 @@ class _HomePageState extends State<HomePage> {
           open: _moreOpen,
           onToggle: () => setState(() => _moreOpen = !_moreOpen),
           children: [
-            _FilterGroup('Couleur', Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final id in usedColours)
-                DotButton(cat.colour(id),
-                    pressed: _colour == id, onTap: () => _set(() => _colour = _colour == id ? '' : id)),
-            ])),
-            _FilterGroup('Nombre de couleurs', _ChipRow(children: [
-              for (final (v, t) in _counts) TpChip(t, pressed: _n == v, onTap: () => _set(() => _n = v)),
-            ])),
             _FilterGroup('Prix', _ChipRow(children: [
               for (final (v, t) in _prices) TpChip(t, pressed: _price == v, onTap: () => _set(() => _price = v)),
             ])),
@@ -184,7 +166,7 @@ class _HomePageState extends State<HomePage> {
             color: p.line,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-              child: Text('Aucun modèle ne correspond. Essayez une autre couleur, ou effacez les filtres.',
+              child: Text('Aucun modèle ne correspond. Essayez un autre mot, ou effacez les filtres.',
                   textAlign: TextAlign.center, style: body(16, color: p.muted)),
             ),
           )
@@ -506,7 +488,7 @@ class _MoreFilters extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('Plus de filtres : couleur, nombre de couleurs, prix',
+                    child: Text('Plus de filtres : prix',
                         style: body(16, weight: FontWeight.w800, color: p.ink, height: 1.3)),
                   ),
                 ]),
