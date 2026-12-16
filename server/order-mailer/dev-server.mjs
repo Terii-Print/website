@@ -15,7 +15,7 @@ const env = {
   ALLOWED_ORIGINS: 'http://localhost:8080',
   DRY_RUN: '1',
   ...Object.fromEntries(
-    ['SHOP_EMAIL', 'SENDER_EMAIL', 'SENDER_NAME', 'CATALOGUE_URL', 'ALLOWED_ORIGINS', 'DRY_RUN', 'BREVO_API_KEY']
+    ['SHOP_EMAIL', 'ORDER_LOG_EMAIL', 'SENDER_EMAIL', 'SENDER_NAME', 'CATALOGUE_URL', 'ALLOWED_ORIGINS', 'DRY_RUN', 'BREVO_API_KEY']
       .filter((k) => process.env[k] !== undefined)
       .map((k) => [k, process.env[k]]),
   ),

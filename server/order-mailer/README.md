@@ -4,7 +4,9 @@ When a customer confirms their basket, the site sends the order to this small
 service, which e-mails:
 
 - **the order to the shop** (teriiprint@outlook.com): customer, phone, e-mail,
-  items, total. Replying to it writes straight to the customer;
+  items, total. Replying to it writes straight to the customer. If you want,
+  a copy of it also goes to a second inbox kept as an order archive
+  (`ORDER_LOG_EMAIL`, e.g. teriiprint@gmail.com);
 - **a confirmation to the customer**, with the order number (TP-261215-K7QM),
   the items and the total, and a note that nothing was paid online. It is a
   confirmation, not an invoice. Replying to it writes to the shop.
@@ -31,6 +33,18 @@ keeps working as now: the order goes by message.
 Customer details go through Cloudflare and Brevo only to send the two
 e-mails; the service keeps nothing (Brevo keeps a log of sent e-mails).
 
+## Where the orders are recorded
+
+- **Your inbox** is the order record: one e-mail per order, with its number
+  (TP-261215-K7QM). With `ORDER_LOG_EMAIL` set, a second inbox keeps a copy
+  of each one, untouched by your day-to-day replies.
+- **Cloudflare's Workers Logs** (Workers & Pages > teriiprint-commandes >
+  Logs) show each order's number, line count and total, and any e-mail that
+  failed, for 7 days on the free plan. No customer details are logged.
+- **Brevo** (Transactional > Logs) lists every e-mail sent, whether it was
+  delivered, opened or bounced, with a preview of each. Brevo keeps them with
+  no time limit unless you set one.
+
 ## Switch it on
 
 ### 1. Brevo (free)
@@ -54,16 +68,25 @@ Easiest, in the browser:
    Worker**, name it `teriiprint-commandes`, deploy the example.
 2. **Edit code**: replace everything with the content of `worker.js`, then
    **Deploy**.
-3. **Settings > Variables and Secrets**: add the variables from
-   `wrangler.toml` (SHOP_EMAIL, SENDER_EMAIL, SENDER_NAME, CATALOGUE_URL,
-   ALLOWED_ORIGINS, DRY_RUN = 1), and `BREVO_API_KEY` as a **Secret**.
-   CATALOGUE_URL is your site's address + `catalogue/`, for example
-   `https://YOUR-GITHUB-NAME.github.io/teriiprint-site/catalogue/`;
-   ALLOWED_ORIGINS is `https://YOUR-GITHUB-NAME.github.io`.
+3. **Settings > Variables and Secrets**: add these as text variables
 
-Or from this folder with Node installed: edit `wrangler.toml`, then
-`npx wrangler login`, `npx wrangler deploy`,
-`npx wrangler secret put BREVO_API_KEY`.
+   | Name | Value |
+   | --- | --- |
+   | SHOP_EMAIL | teriiprint@outlook.com |
+   | ORDER_LOG_EMAIL | teriiprint@gmail.com (optional, or leave it out) |
+   | SENDER_EMAIL | teriiprint@outlook.com |
+   | SENDER_NAME | Terii Print |
+   | CATALOGUE_URL | https://terii-print.github.io/website/catalogue/ |
+   | ALLOWED_ORIGINS | https://terii-print.github.io |
+   | DRY_RUN | 1 |
+
+   and `BREVO_API_KEY` as a **Secret**, with the key from Brevo.
+4. **Settings > Observability**: check that **Workers Logs** is on (it is
+   for new Workers).
+
+Or from this folder with Node installed (`wrangler.toml` already holds the
+values above and turns the logs on): `npx wrangler login`,
+`npx wrangler deploy`, `npx wrangler secret put BREVO_API_KEY`.
 
 Open the Worker's address (`https://teriiprint-commandes.<account>.workers.dev/`)
 in a browser: it should show `"ok":true`, `"dryRun":true` and `"brevoKey":true`.

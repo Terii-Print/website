@@ -10,7 +10,9 @@
  *      customer, through Brevo's transactional e-mail API.
  *
  * Settings (wrangler.toml [vars], or the Cloudflare dashboard):
- *   SHOP_EMAIL       where orders go                    teriiprint@outlook.com
+ *   SHOP_EMAIL       where orders go; customers' replies come here too
+ *   ORDER_LOG_EMAIL  optional: also gets a copy of every order (an archive),
+ *                    e.g. teriiprint@gmail.com; several separated by commas
  *   SENDER_EMAIL     sender verified in Brevo           teriiprint@outlook.com
  *   SENDER_NAME      sender name                        Terii Print
  *   CATALOGUE_URL    the site's catalogue folder        https://<user>.github.io/<repo>/catalogue/
@@ -41,6 +43,7 @@ export default {
         dryRun: dryRun(env),
         brevoKey: Boolean(env.BREVO_API_KEY),
         shopEmail: env.SHOP_EMAIL || '',
+        orderLogEmail: logRecipients(env).join(', '),
         catalogue: env.CATALOGUE_URL || '',
       }, cors);
     }
@@ -388,6 +391,7 @@ function shopEmail(o, env) {
   return {
     to: env.SHOP_EMAIL,
     toName: 'Terii Print',
+    copyTo: logRecipients(env),
     replyTo: c.email,
     replyToName: c.name,
     subject,
@@ -432,6 +436,28 @@ function customerEmail(o, env) {
   };
 }
 
+/**
+ * The ORDER_LOG_EMAIL addresses that look valid and differ from SHOP_EMAIL.
+ * One that doesn't look valid is left out, so it can't get the shop's
+ * e-mail refused (and the order lost).
+ */
+function logRecipients(env) {
+  const shop = String(env.SHOP_EMAIL || '').trim().toLowerCase();
+  const seen = new Set([shop]);
+  const out = [];
+  for (const raw of String(env.ORDER_LOG_EMAIL || '').split(',')) {
+    const a = raw.trim();
+    if (!a || seen.has(a.toLowerCase())) continue;
+    if (emailError(a)) {
+      console.log(`ORDER_LOG_EMAIL: « ${a} » ignored (not an e-mail address)`);
+      continue;
+    }
+    seen.add(a.toLowerCase());
+    out.push(a);
+  }
+  return out;
+}
+
 /** One e-mail through Brevo (HTML body; Brevo takes one body type). */
 async function sendBrevo(mail, env) {
   const r = await fetch(BREVO_URL, {
@@ -439,7 +465,7 @@ async function sendBrevo(mail, env) {
     headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
       sender: { name: env.SENDER_NAME || 'Terii Print', email: env.SENDER_EMAIL || env.SHOP_EMAIL },
-      to: [{ email: mail.to, name: mail.toName }],
+      to: [mail.to, ...(mail.copyTo || [])].map((email) => ({ email, name: mail.toName })),
       replyTo: { email: mail.replyTo, name: mail.replyToName },
       subject: mail.subject,
       htmlContent: mail.html,
@@ -450,4 +476,4 @@ async function sendBrevo(mail, env) {
 }
 
 // For the tests (server/order-mailer/test.mjs).
-export const _test = { parseCsv, records, nameError, phoneError, emailError, orderNumber, tahitiDate, frs, isLive };
+export const _test = { parseCsv, records, nameError, phoneError, emailError, orderNumber, tahitiDate, frs, isLive, logRecipients };

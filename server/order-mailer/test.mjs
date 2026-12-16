@@ -103,6 +103,19 @@ await test('sends the shop e-mail then the receipt through Brevo', async () => {
   assert.equal(brevoCalls[1].body.textContent, undefined);
 });
 
+await test('ORDER_LOG_EMAIL: the shop e-mail also goes to the archive address', async () => {
+  const { status } = await post(order(), env({ BREVO_API_KEY: 'k', ORDER_LOG_EMAIL: 'teriiprint@gmail.com' }));
+  assert.equal(status, 200);
+  assert.deepEqual(brevoCalls[0].body.to.map((t) => t.email), ['teriiprint@outlook.com', 'teriiprint@gmail.com']);
+  assert.equal(brevoCalls[0].body.replyTo.email, 'teva@mail.pf');
+  // The customer still replies to the shop address, and gets no copy to the archive.
+  assert.deepEqual(brevoCalls[1].body.to.map((t) => t.email), ['teva@mail.pf']);
+  assert.equal(brevoCalls[1].body.replyTo.email, 'teriiprint@outlook.com');
+  const e = env({ ORDER_LOG_EMAIL: ' TeriiPrint@Outlook.com , not-an-address, teriiprint@gmail.com,teriiprint@gmail.com ' });
+  assert.deepEqual(_test.logRecipients(e), ['teriiprint@gmail.com']);
+  assert.deepEqual(_test.logRecipients(env()), []);
+});
+
 await test('shop e-mail failing: error, so the site falls back to a message', async () => {
   brevoStatus = [500];
   const { status, data } = await post(order(), env({ BREVO_API_KEY: 'k' }));
@@ -166,6 +179,7 @@ await test('health check says what is configured, never the key', async () => {
   const data = await r.json();
   assert.equal(data.brevoKey, true);
   assert.equal(data.dryRun, true);
+  assert.equal(data.orderLogEmail, '');
   assert.ok(!JSON.stringify(data).includes('secret'));
 });
 

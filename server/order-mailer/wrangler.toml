@@ -7,20 +7,30 @@ compatibility_date = "2026-12-01"
 [vars]
 # Orders arrive here; customers' replies to their confirmation come here too.
 SHOP_EMAIL = "teriiprint@outlook.com"
+# Optional: another inbox that also gets a copy of every order, as an archive
+# (e.g. "teriiprint@gmail.com"). Each copy counts as one more e-mail in
+# Brevo's 300 a day. Empty = no copy.
+ORDER_LOG_EMAIL = ""
 # Sender verified in Brevo. With an @outlook.com address, Brevo shows a
 # Brevo address as sender (free addresses can't be authenticated); replies
 # still come to SHOP_EMAIL. Use an address on your own domain later.
 SENDER_EMAIL = "teriiprint@outlook.com"
 SENDER_NAME = "Terii Print"
-# The published site: replace YOUR-GITHUB-NAME and the repository name.
-CATALOGUE_URL = "https://YOUR-GITHUB-NAME.github.io/teriiprint-site/catalogue/"
-ALLOWED_ORIGINS = "https://YOUR-GITHUB-NAME.github.io"
+# The published site.
+CATALOGUE_URL = "https://terii-print.github.io/website/catalogue/"
+ALLOWED_ORIGINS = "https://terii-print.github.io"
 # "1" = test mode: no e-mail is sent, the answer shows what would be sent.
 # Change to "0" once BREVO_API_KEY is set and a test order looks right.
 DRY_RUN = "1"
 
 # The Brevo key is a secret, never written here:
 #   npx wrangler secret put BREVO_API_KEY
+
+# Workers Logs: each order's number, line count and total, and any failure,
+# in the Cloudflare dashboard (Workers & Pages > teriiprint-commandes > Logs).
+# No customer details are logged. Kept 7 days on the free plan.
+[observability]
+enabled = true
 
 # Recommended once it works: at most 5 orders a minute from one connection
 # (needs Wrangler 4.36 or later). Remove the # signs to turn it on.
