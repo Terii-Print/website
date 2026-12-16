@@ -19,6 +19,7 @@ web/catalogue/
 lib/                the app (Dart)
 tool/index_photos.dart   lists the photos into photos.json
 tool/add_model.py        adds a model from its link (see below)
+server/order-mailer/     e-mails confirmed orders (prepared, off; see its README)
 test/               checks the CSV files before each deployment
 .github/workflows/deploy.yml   builds and publishes on GitHub Pages
 ```
@@ -111,6 +112,7 @@ model online doesn't show.
 | `contact_value` | Number, page or account: `+689 87 12 34 56`, `@teriiprint` |
 | `tahiti_number` | N° TAHITI shown in the footer |
 | `shop_place` | Where the prints are sold, shown in the footer |
+| `order_endpoint` | Address of the order e-mail service. Empty = orders go by message |
 
 While `contact_type` is empty, « Envoyer la commande » shows the order message
 to copy, and the footer says « [coordonnées à compléter] ».
@@ -141,6 +143,14 @@ Merci !
 
 The contact details only go into that message: the site doesn't store them
 or send them anywhere else (they are kept on screen during the visit only).
+
+### Order e-mails (prepared, off for now)
+
+Once `order_endpoint` is set, checkout becomes « Valider la commande » then
+« Confirmer la commande »: the order is e-mailed to teriiprint@outlook.com and
+the customer receives a confirmation with an order number, automatically.
+Setup (free Brevo and Cloudflare accounts) is in
+[server/order-mailer/README.md](server/order-mailer/README.md).
 
 The basket stays in the customer's browser (it survives closing the page) and
 nothing is stored on a server: the order exists once they send the message.

@@ -105,4 +105,36 @@ void main() {
     final msg = b.message(catalogue(), c);
     expect(msg, contains('Total : 1 000 frs.\n\nNom : Teva Tetuanui\nTéléphone : 87 12 34 56\nE-mail : teva@mail.pf\n\nMerci !'));
   });
+
+  test('names are letters only (no links or digits in e-mails)', () {
+    expect(Customer.nameError('Hinano Teriierooiterai'), isNull);
+    expect(Customer.nameError("Marie-Ève O’Neil"), isNull);
+    expect(Customer.nameError('Buy http://spam.example'), isNotNull);
+    expect(Customer.nameError('Teva 2000'), isNotNull);
+  });
+
+  test('order sent to the e-mail service: ids, colours and quantities, no prices', () {
+    final b = Basket()
+      ..add('rex', 'orange', 2)
+      ..add('ananas', null);
+    final c = Customer()
+      ..name = 'Teva Tetuanui '
+      ..phone = '87 12 34 56'
+      ..email = 'teva@mail.pf';
+    final p = b.orderPayload(c);
+    expect(p['customer'], {'name': 'Teva Tetuanui', 'phone': '87 12 34 56', 'email': 'teva@mail.pf'});
+    expect(p['items'], [
+      {'id': 'rex', 'colour': 'orange', 'qty': 2},
+      {'id': 'ananas', 'colour': null, 'qty': 1},
+    ]);
+    expect(p['website'], '');
+  });
+
+  test('e-mail ordering is on only when the service address is set', () {
+    const off = Settings(contactType: '', contactValue: '', tahitiNumber: '', shopPlace: '');
+    const on = Settings(
+        contactType: '', contactValue: '', tahitiNumber: '', shopPlace: '', orderEndpoint: 'https://x.workers.dev/');
+    expect(off.ordersByEmail, isFalse);
+    expect(on.ordersByEmail, isTrue);
+  });
 }

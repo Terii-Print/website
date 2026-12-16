@@ -3,3 +3,4 @@ contact_type,,"How customers order: whatsapp, messenger, instagram, phone or ema
 contact_value,,"Number, page or account, e.g. +689 87 12 34 56 or @teriiprint"
 tahiti_number,,"N° TAHITI shown in the footer"
 shop_place,"Terii Photo, face au marché de Papeete","Where customers can find the prints (shown in the footer). Empty = hidden."
+order_endpoint,,"Address of the order e-mail service (server/order-mailer). Empty = orders are sent by message only."

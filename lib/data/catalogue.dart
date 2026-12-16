@@ -96,6 +96,7 @@ class Catalogue {
       contactValue: s['contact_value'] ?? '',
       tahitiNumber: s['tahiti_number'] ?? '',
       shopPlace: s['shop_place'] ?? '',
+      orderEndpoint: (s['order_endpoint'] ?? '').trim(),
     );
 
     // Colour lookup by id or by name (accents and case ignored)
@@ -294,11 +295,19 @@ class Settings {
     required this.contactValue,
     required this.tahitiNumber,
     required this.shopPlace,
+    this.orderEndpoint = '',
   });
   final String contactType;
   final String contactValue;
   final String tahitiNumber;
   final String shopPlace;
+
+  /// Address of the order e-mail service (server/order-mailer). Empty:
+  /// orders are sent by message only.
+  final String orderEndpoint;
+
+  /// Confirmed orders are e-mailed to the shop, with a confirmation to the customer.
+  bool get ordersByEmail => RegExp(r'^https?://\S+$').hasMatch(orderEndpoint);
 
   bool get contactSet => contactTypes.containsKey(contactType) && contactValue.trim().isNotEmpty;
 }

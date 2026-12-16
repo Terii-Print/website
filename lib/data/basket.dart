@@ -128,6 +128,17 @@ class Basket extends ChangeNotifier {
     return b.toString();
   }
 
+  /// What the site sends to the order e-mail service. Prices aren't sent:
+  /// the service reads them from the published catalogue.
+  Map<String, Object?> orderPayload(Customer who) => {
+        'version': 1,
+        'website': '',
+        'customer': {'name': who.name.trim(), 'phone': who.phone.trim(), 'email': who.email.trim()},
+        'items': [
+          for (final l in _lines) {'id': l.modelId, 'colour': l.colourId, 'qty': l.qty},
+        ],
+      };
+
   void _changed() {
     try {
       store?.write(jsonEncode(_lines.map((l) => l.toJson()).toList()));
@@ -164,12 +175,13 @@ class Customer {
 
   bool get isComplete => nameError(name) == null && phoneError(phone) == null && emailError(email) == null;
 
-  /// First name and last name.
+  /// First name and last name, in letters (no digits or links).
   static String? nameError(String v) {
-    final words = v.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    if (words.isEmpty) return 'Indiquez votre prénom et votre nom.';
-    if (words.length < 2 || v.trim().length < 3) return 'Indiquez votre prénom et votre nom.';
-    return null;
+    final t = v.trim();
+    final words = t.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.length < 2 || t.length < 3) return 'Indiquez votre prénom et votre nom.';
+    final letters = RegExp(r"^[\p{L}][\p{L}\p{M}'’.\-]*(\s+[\p{L}][\p{L}\p{M}'’.\-]*)+$", unicode: true);
+    return letters.hasMatch(t) ? null : 'Votre nom ne doit contenir que des lettres.';
   }
 
   /// 8 digits in French Polynesia (87 12 34 56, 40 12 34 56), or an

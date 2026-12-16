@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/basket.dart';
 import '../data/catalogue.dart';
+import '../data/order_api.dart';
 import 'detail.dart';
 import 'pics.dart';
 import 'scope.dart';
@@ -277,10 +278,16 @@ class _BasketSheetState extends State<BasketSheet> {
       children.add(_contactForm(context, basket.customer));
 
       final s = cat.settings;
-      final direct = s.contactSet && contactLink(s, '').startsWith('https:');
-      children.add(TpButton('Envoyer la commande', wide: true, onTap: () {
+      final byEmail = s.ordersByEmail;
+      final direct = !byEmail && s.contactSet && contactLink(s, '').startsWith('https:');
+      children.add(TpButton(byEmail ? 'Valider la commande' : 'Envoyer la commande', wide: true, onTap: () {
         final msg = _checkedMessage(cat, basket);
-        if (msg != null) sendOrder(context, s, msg);
+        if (msg == null) return;
+        if (byEmail) {
+          Navigator.of(context).push(dialogRoute(const RouteSettings(), (_) => const OrderConfirmSheet()));
+        } else {
+          sendOrder(context, s, msg);
+        }
       }));
       children.add(Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -403,8 +410,8 @@ class _BasketSheetState extends State<BasketSheet> {
           Text('Vos coordonnées', style: body(17, weight: FontWeight.w800, color: p.ink)),
           const SizedBox(height: 2),
           Text(
-            'Obligatoires, pour que l’on puisse vous recontacter. Elles sont ajoutées à votre message '
-            'et ne sont pas enregistrées sur ce site.',
+            'Obligatoires, pour que l’on puisse vous recontacter. Elles servent uniquement à traiter '
+            'votre commande et ne sont pas enregistrées sur ce site.',
             style: body(14, color: p.muted),
           ),
           const SizedBox(height: 12),
@@ -507,6 +514,167 @@ class _LineTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Last step when orders are e-mailed: the customer checks the order and
+/// confirms. The service e-mails it to the shop and sends the customer a
+/// confirmation. If it fails, the order can still go by message.
+class OrderConfirmSheet extends StatefulWidget {
+  const OrderConfirmSheet({super.key});
+
+  @override
+  State<OrderConfirmSheet> createState() => _OrderConfirmSheetState();
+}
+
+class _OrderConfirmSheetState extends State<OrderConfirmSheet> {
+  bool _sending = false;
+  OrderResult? _result;
+
+  Future<void> _confirm(Catalogue cat, Basket basket) async {
+    setState(() {
+      _sending = true;
+      _result = null;
+    });
+    final r = await submitOrder(cat.settings.orderEndpoint, basket, basket.customer);
+    if (!mounted) return;
+    if (r.ok) basket.clear();
+    setState(() {
+      _sending = false;
+      _result = r;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.tp;
+    final cat = CatalogueScope.of(context).catalogue;
+    final basket = BasketScope.of(context);
+    if (cat == null) {
+      return DialogShell(
+        heading: 'Confirmer la commande',
+        child: SizedBox(height: 200, child: Center(child: CircularProgressIndicator(color: p.sea))),
+      );
+    }
+    final who = basket.customer;
+    final note = body(14, color: p.muted);
+    final r = _result;
+
+    if (r != null && r.ok) {
+      final first = who.name.trim().split(RegExp(r'\s+')).first;
+      return DialogShell(
+        heading: 'Commande envoyée',
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Māuruuru $first !', style: title(26, weight: FontWeight.w700, color: p.sea)),
+            const SizedBox(height: 10),
+            Text.rich(TextSpan(style: body(16, color: p.ink), children: [
+              const TextSpan(text: 'Votre commande n° '),
+              TextSpan(text: r.order, style: const TextStyle(fontWeight: FontWeight.w800)),
+              const TextSpan(text: ' est bien arrivée chez Terii Print.'),
+            ])),
+            const SizedBox(height: 10),
+            Text(
+              r.test
+                  ? 'Mode test : aucun e-mail n’a été envoyé (le service de commande est en test).'
+                  : r.receipt
+                  ? 'Un e-mail de confirmation vient de partir à ${who.email.trim()}. '
+                      'Pensez à regarder dans les courriers indésirables.'
+                  : 'L’e-mail de confirmation n’a pas pu partir : notez votre numéro de commande.',
+              style: note,
+            ),
+            const SizedBox(height: 8),
+            Text('Pas de paiement en ligne : on vous recontacte pour le délai, '
+                'puis on convient du retrait ou de la livraison.', style: note),
+            const SizedBox(height: 18),
+            TpButton('Fermer', wide: true, onTap: () => Navigator.of(context).popUntil((route) => route.isFirst)),
+          ]),
+        ),
+      );
+    }
+
+    final lines = basket.lines.where((l) => cat.byId(l.modelId) != null).toList();
+    final children = <Widget>[
+      Text('Vérifiez votre commande avant de l’envoyer.', style: body(16, color: p.ink)),
+      const SizedBox(height: 8),
+    ];
+    for (final l in lines) {
+      final m = cat.byId(l.modelId)!;
+      final c = Basket.colourText(cat, m, l.colourId);
+      children.add(Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: '${l.qty} × ${m.name}', style: body(15, weight: FontWeight.w700, color: p.ink, height: 1.35)),
+              if (c.isNotEmpty) TextSpan(text: '  $c', style: body(14, color: p.muted, height: 1.35)),
+            ])),
+          ),
+          const SizedBox(width: 10),
+          Text(formatPrice(m.price * l.qty), style: body(15, weight: FontWeight.w700, color: p.ink, height: 1.35)),
+        ]),
+      ));
+    }
+    children.addAll([
+      Container(
+        padding: const EdgeInsets.only(top: 10),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: p.ink, width: 2))),
+        child: Row(children: [
+          Expanded(child: Text('Total', style: body(17, weight: FontWeight.w800, color: p.ink))),
+          Text(formatPrice(basket.total(cat)), style: title(24, weight: FontWeight.w700, color: p.coral, height: 1.1)),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: p.tint, borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(who.name.trim(), style: body(16, weight: FontWeight.w800, color: p.ink, height: 1.4)),
+          Text(who.phone.trim(), style: body(15, color: p.ink, height: 1.4)),
+          Text(who.email.trim(), style: body(15, color: p.ink, height: 1.4)),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      if (r != null && !r.ok)
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: p.badBg, borderRadius: BorderRadius.circular(12)),
+          child: Text('${r.message} Réessayez, ou envoyez votre commande par message.',
+              style: body(14, weight: FontWeight.w700, color: p.bad)),
+        ),
+      Text(
+        'En confirmant, votre commande part chez Terii Print et vous recevez un e-mail de confirmation '
+        'à ${who.email.trim()}. Pas de paiement en ligne.',
+        style: note,
+      ),
+      const SizedBox(height: 12),
+      TpButton(
+        _sending ? 'Envoi en cours…' : 'Confirmer la commande',
+        wide: true,
+        onTap: _sending || lines.isEmpty ? null : () => _confirm(cat, basket),
+      ),
+      if (r != null && !r.ok) ...[
+        const SizedBox(height: 8),
+        TpButton('Envoyer par message',
+            kind: BtnKind.soft, wide: true, onTap: () => sendOrder(context, cat.settings, basket.message(cat, who))),
+      ],
+      const SizedBox(height: 10),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextLink('Modifier ma commande', size: 14, onTap: () => Navigator.of(context).maybePop()),
+      ),
+    ]);
+
+    return DialogShell(
+      heading: 'Confirmer la commande',
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       ),
     );
   }
