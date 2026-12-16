@@ -10,3 +10,6 @@
 *.png binary
 *.gif binary
 *.ttf binary
+
+# Windows batch files need CRLF line ends.
+*.bat text eol=crlf

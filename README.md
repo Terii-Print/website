@@ -17,6 +17,7 @@ web/catalogue/
   photos.json       list of the photos (made automatically, see below)
 lib/                the app (Dart)
 tool/index_photos.dart   lists the photos into photos.json
+tool/add_model.py        adds a model from its link (see below)
 test/               checks the CSV files before each deployment
 .github/workflows/deploy.yml   builds and publishes on GitHub Pages
 ```
@@ -28,6 +29,32 @@ test/               checks the CSV files before each deployment
 Open the CSV files in Excel, LibreOffice, or directly on GitHub (pencil icon).
 In Excel, save as **« CSV UTF-8 »** to keep accents. Comma or semicolon
 separators both work (French Excel writes semicolons).
+
+### Add a model from its link
+
+```
+python tool/add_model.py https://www.printables.com/model/538160-articulated-bone-dragon
+```
+
+or double-click `tool\ajouter-modele.bat` and paste the link. The tool:
+
+- stops if the model is already in models.csv (same site and model number);
+- prefills title, author, licence, makes, colours, grams and price from your
+  screening list `..\website\liste-modeles.csv`, and refuses models marked
+  `rejected` there (unless `--force`);
+- asks for the rest: French name and description, category, price, colours
+  (a new colour can be added to colours.csv on the way), size, toy warning;
+- copies the designer's photo from `..\website\licences\NN-<id>\photo-createur.*`
+  and your own photos (`--photo file.jpg`), resized if Pillow is installed
+  (`pip install pillow`);
+- adds the line **hidden** (`visible = no`), updates photos.json, and says
+  whether the site's rules will let it show, or why not. Use `--show` to add
+  it visible.
+
+It doesn't download the model page (Printables and MakerWorld block scripts,
+and models are checked by hand). `--dry-run` shows the line without saving;
+`--yes` with options (`--name`, `--description`, `--price`, `--colours`…) runs
+without questions. `python tool/add_model.py --help` lists them all.
 
 ### models.csv
 
