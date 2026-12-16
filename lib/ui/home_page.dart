@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/catalogue.dart';
 import 'basket_ui.dart';
+import 'first_frame_web.dart';
 import 'pics.dart';
 import 'scope.dart';
 import 'theme.dart';
@@ -22,7 +23,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final _scroll = ScrollController();
+  // Start where the visitor had scrolled the HTML copy of the page.
+  final _scroll = ScrollController(initialScrollOffset: bootScrollOffset());
   final _shopKey = GlobalKey();
   final _howKey = GlobalKey();
   final _search = TextEditingController();
@@ -30,6 +32,19 @@ class _HomePageState extends State<HomePage> {
   String _cat = 'tous', _q = '', _price = '';
   int _shown = _pageSize;
   bool _moreOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The visitor may have scrolled the HTML copy a little more while this
+    // first frame was being drawn.
+    firstFrame.then((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final pos = _scroll.position;
+      final want = bootScrollOffset().clamp(pos.minScrollExtent, pos.maxScrollExtent);
+      if ((want - pos.pixels).abs() > .5) _scroll.jumpTo(want);
+    });
+  }
 
   @override
   void dispose() {
@@ -146,7 +161,7 @@ class _HomePageState extends State<HomePage> {
             ]),
           ),
           ExcludeSemantics(child: _MoreFilters(open: false, onToggle: () {}, children: const [])),
-          _Grid(children: [for (var i = 0; i < 8; i++) const _SkeletonCard()]),
+          const _SkeletonGrid(),
         ]),
       );
     }
@@ -621,13 +636,53 @@ class _Grid extends StatelessWidget {
   }
 }
 
+/// Eight grey cards shown while the models load, with the loading
+/// animation: a soft light sweeping across each card. Same timing as the
+/// HTML copy in web/index.html, on the same clock, so the hand-over is smooth.
+class _SkeletonGrid extends StatefulWidget {
+  const _SkeletonGrid();
+
+  @override
+  State<_SkeletonGrid> createState() => _SkeletonGridState();
+}
+
+class _SkeletonGridState extends State<_SkeletonGrid> with SingleTickerProviderStateMixin {
+  static const _period = 1600.0; // ms, like « tp-sweep 1.6s » in index.html
+  late final _sweep = AnimationController(vsync: this, duration: Duration(milliseconds: _period.round()));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sweep.stop();
+    } else if (!_sweep.isAnimating) {
+      _sweep.value = (pageClockMs() % _period) / _period;
+      _sweep.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sweep.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return _Grid(children: [for (var i = 0; i < 8; i++) _SkeletonCard(sweep: still ? null : _sweep)]);
+  }
+}
+
 /// Grey card shown while the models load.
 class _SkeletonCard extends StatelessWidget {
-  const _SkeletonCard();
+  const _SkeletonCard({this.sweep});
+  final Animation<double>? sweep;
 
   @override
   Widget build(BuildContext context) {
     final p = context.tp;
+    final shine = Colors.white.withValues(alpha: p.dark ? .06 : .6);
     Widget bar(double width, double height, [Color? color]) => FractionallySizedBox(
           widthFactor: width,
           alignment: Alignment.centerLeft,
@@ -644,20 +699,42 @@ class _SkeletonCard extends StatelessWidget {
           border: Border.all(color: p.line),
           borderRadius: BorderRadius.circular(TP.radius),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          AspectRatio(aspectRatio: 1, child: ColoredBox(color: p.tint)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              bar(.7, 16),
-              const SizedBox(height: 10),
-              bar(1, 10),
-              const SizedBox(height: 6),
-              bar(.8, 10),
-              const SizedBox(height: 16),
-              bar(.4, 16, p.coral.withValues(alpha: .25)),
-            ]),
-          ),
+        child: Stack(children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AspectRatio(aspectRatio: 1, child: ColoredBox(color: p.tint)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                bar(.7, 16),
+                const SizedBox(height: 10),
+                bar(1, 10),
+                const SizedBox(height: 6),
+                bar(.8, 10),
+                const SizedBox(height: 16),
+                bar(.4, 16, p.coral.withValues(alpha: .25)),
+              ]),
+            ),
+          ]),
+          if (sweep != null)
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: sweep!,
+                builder: (context, child) {
+                  // 0–75 % of the time: the light crosses the card; then a pause.
+                  final t = sweep!.value;
+                  final x = t < .75 ? Curves.easeInOut.transform(t / .75) : 1.0;
+                  return FractionalTranslation(translation: Offset(x * 2 - 1, 0), child: child);
+                },
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [shine.withValues(alpha: 0), shine, shine.withValues(alpha: 0)],
+                      stops: const [.3, .5, .7],
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ]),
       ),
     );

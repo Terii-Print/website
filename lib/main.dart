@@ -34,7 +34,12 @@ class _TeriiPrintAppState extends State<TeriiPrintApp> {
     super.initState();
     // Draw the page first (header, banner, « Comment commander », footer),
     // then fetch the models, so the static page never waits for them.
-    firstFramePainted().then((_) => _loadCatalogue());
+    firstFrame.then((_) {
+      _loadCatalogue();
+      // One more frame, so the home page can move to where the visitor had
+      // scrolled the HTML copy (web/index.html); then remove that copy.
+      WidgetsBinding.instance.endOfFrame.then((_) => hideBootPage());
+    });
   }
 
   void _loadCatalogue() {

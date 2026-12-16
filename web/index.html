@@ -24,35 +24,282 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
 
+  <!-- The site's own fonts (Flutter loads the same files, so they are only downloaded once). -->
+  <link rel="preload" href="assets/assets/fonts/Fredoka-700.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Fredoka-600.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Nunito-400.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Nunito-800.ttf" as="font" type="font/ttf" crossorigin>
+
+  <!--
+    #tp-boot is a plain-HTML copy of the top of the home page (header, banner,
+    « Comment commander », the models section with grey cards, footer). It shows
+    at once, while Flutter starts; Flutter removes it once it has drawn the same
+    page (lib/ui/first_frame_web.dart). If you change the look in lib/ui/, change
+    it here too. Sizes and colours come from lib/ui/theme.dart and home_page.dart.
+  -->
   <style>
-    html, body { margin: 0; height: 100%; background: #f3f9f9; }
-    @media (prefers-color-scheme: dark) { html, body { background: #0a181c; } }
-    #splash {
-      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 14px; background: #0c7782; color: #fff; font: 700 22px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
-      transition: opacity .3s;
+    @font-face { font-family: Fredoka; font-weight: 500; font-display: swap; src: url(assets/assets/fonts/Fredoka-500.ttf) format("truetype"); }
+    @font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(assets/assets/fonts/Fredoka-600.ttf) format("truetype"); }
+    @font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(assets/assets/fonts/Fredoka-700.ttf) format("truetype"); }
+    @font-face { font-family: Nunito; font-weight: 400; font-display: swap; src: url(assets/assets/fonts/Nunito-400.ttf) format("truetype"); }
+    @font-face { font-family: Nunito; font-weight: 600; font-display: swap; src: url(assets/assets/fonts/Nunito-600.ttf) format("truetype"); }
+    @font-face { font-family: Nunito; font-weight: 700; font-display: swap; src: url(assets/assets/fonts/Nunito-700.ttf) format("truetype"); }
+    @font-face { font-family: Nunito; font-weight: 800; font-display: swap; src: url(assets/assets/fonts/Nunito-800.ttf) format("truetype"); }
+
+    :root {
+      --bg: #f3f9f9; --card: #fff; --ink: #10252c; --muted: #4b636a; --line: #d5e5e7;
+      --sea: #0c7782; --deep: #085661; --tint: #e2f3f4; --price: rgba(207, 68, 41, .25);
+      --shine: rgba(255, 255, 255, .6); --shine0: rgba(255, 255, 255, 0); --art: none;
+      --side: max(5vw, 16px); --band: clamp(24px, 4vw, 56px);
     }
-    #splash small { font-weight: 600; font-size: 15px; color: #e6fbfc; }
-    #splash .dot { width: 54px; height: 54px; border-radius: 50%; background: #ffc23d; animation: bob 1.2s ease-in-out infinite; }
-    @keyframes bob { 50% { transform: translateY(-8px); } }
-    @media (prefers-reduced-motion: reduce) { #splash .dot { animation: none; } }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0a181c; --card: #10252b; --ink: #e6f2f3; --muted: #a0b8bd; --line: #23434c;
+        --sea: #0b5864; --deep: #06343b; --tint: #12323a; --price: rgba(255, 143, 117, .25);
+        --shine: rgba(255, 255, 255, .06); --art: brightness(.82);
+      }
+    }
+    html, body { margin: 0; height: 100%; background: var(--bg); }
+
+    #tp-boot {
+      position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column;
+      background: var(--bg); color: var(--ink); font: 400 16px/1.55 Nunito, system-ui, sans-serif;
+      letter-spacing: .25px; /* Flutter's default text style adds the same spacing */
+      -webkit-font-smoothing: antialiased; transition: opacity .25s;
+    }
+    #tp-boot.gone { opacity: 0; pointer-events: none; }
+    #tp-boot.bare > * { visibility: hidden; }
+    /* Resets in :where() weigh nothing, so the classes below always win. */
+    :where(#tp-boot) * { box-sizing: border-box; }
+    :where(#tp-boot) :where(h1, h2, p) { margin: 0; }
+    :where(#tp-boot) :where(button, a) { font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+    :where(#tp-boot) button { background: none; border: 0; padding: 0; }
+    .tp-nw { white-space: nowrap; }
+    .tp-fredoka { font-family: Fredoka, system-ui, sans-serif; }
+
+    /* header */
+    .tp-hd { flex: none; height: 56px; padding: 0 var(--side); display: flex; align-items: center; background: var(--deep); color: #fff; }
+    .tp-logo { display: flex; align-items: center; gap: 9px; height: 44px; font: 700 22px/1 Fredoka, system-ui, sans-serif; }
+    .tp-logo svg { display: block; }
+    .tp-hd .tp-sp { flex: 1; }
+    .tp-hd .tp-nav { padding: 12px 6px; font-weight: 800; line-height: 1.2; }
+    .tp-basket {
+      margin-left: 10px; height: 44px; display: inline-flex; align-items: center; gap: 7px;
+      padding: 0 12px 0 10px; border: 2px solid #fff; border-radius: 999px; font-size: 15px; font-weight: 800; line-height: 1.2;
+    }
+    .tp-basket svg { display: block; width: 22px; height: 22px; fill: #fff; }
+    .tp-basket .tp-n {
+      display: none; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; align-items: center; justify-content: center;
+      background: #ffc23d; color: #10252c; font-size: 14px; line-height: 1;
+    }
+    .tp-basket.has { padding-right: 4px; }
+    .tp-basket.has .tp-n { display: inline-flex; }
+    @media (max-width: 420px) { .tp-hd .tp-nav { display: none; } }
+    @media (max-width: 359.98px) { .tp-basket .tp-t { display: none; } }
+
+    /* page */
+    #tp-boot-scroll { position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    #tp-boot-scroll::-webkit-scrollbar { display: none; }
+    .tp-band { padding: var(--band) var(--side); }
+    .tp-in { max-width: 1240px; margin: 0 auto; }
+
+    /* banner */
+    .tp-hero { background: var(--sea); color: #fff; --h1: clamp(34px, 6vw, 52px); }
+    .tp-hero .tp-copy { padding: var(--band) var(--side) 0; }
+    .tp-hero h1 { max-width: calc(var(--h1) * 8.2); font: 700 var(--h1)/1.08 Fredoka, system-ui, sans-serif; }
+    .tp-hero p { max-width: 430px; padding: 12px 0 16px; font-size: 17px; color: #e6fbfc; }
+    .tp-btns { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 20px; }
+    .tp-btn {
+      min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 2px solid transparent;
+      border-radius: 999px; font-weight: 800; line-height: 1.2; background: #cf4429; color: #fff;
+    }
+    .tp-btn.ghost { background: none; border-color: #fff; }
+    .tp-fig { margin-top: 4px; aspect-ratio: 5 / 3; overflow: hidden; filter: var(--art); }
+    .tp-fig svg { display: block; width: 100%; height: 100%; }
+    @media (min-width: 860px) {
+      .tp-hero .tp-row { display: flex; align-items: flex-end; gap: 40px; max-width: 1240px; margin: 0 auto; padding: var(--band) 0 0; }
+      .tp-hero .tp-wrap { padding: 0 var(--side); }
+      .tp-hero .tp-copy { flex: 5 1 0; min-width: 0; padding: 0 0 56px; }
+      .tp-fig { flex: 6 1 0; min-width: 0; margin-top: 0; }
+    }
+
+    /* how to order */
+    .tp-how { background: var(--card); border-bottom: 1px solid var(--line); }
+    .tp-how h2 { padding-bottom: 16px; font: 600 clamp(24px, 3.4vw, 32px)/1.08 Fredoka, system-ui, sans-serif; }
+    .tp-steps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(max(230px, calc((100% - 32px) / 3)), 1fr)); }
+    .tp-step { display: flex; align-items: flex-start; gap: 12px; }
+    .tp-num {
+      flex: none; width: 44px; height: 44px; border-radius: 50%; background: #ffc23d; color: #10252c;
+      display: flex; align-items: center; justify-content: center; font: 600 20px/1 Fredoka, system-ui, sans-serif;
+    }
+    .tp-step b { display: block; padding-top: 2px; font-weight: 800; }
+    .tp-step span { display: block; margin-top: 4px; color: var(--muted); }
+
+    /* models */
+    .tp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px 14px; padding-bottom: 14px; }
+    .tp-head h2 { font: 600 clamp(26px, 3.6vw, 36px)/1.08 Fredoka, system-ui, sans-serif; }
+    .tp-head span { font-weight: 700; color: var(--muted); }
+    .tp-search {
+      display: flex; align-items: center; height: 41px; border: 2px solid var(--line); border-radius: 999px; background: var(--card);
+      color: var(--muted); line-height: 1.3;
+    }
+    .tp-search svg { flex: none; margin: 0 10px 0 14px; }
+    .tp-search span { flex: 1; min-width: 0; padding-right: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; letter-spacing: .5px; }
+    .tp-chips { display: flex; gap: 8px; margin-top: 12px; padding-bottom: 6px; overflow: hidden; }
+    .tp-chips i { flex: none; height: 44px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); }
+    .tp-more {
+      display: flex; align-items: center; gap: 8px; min-height: 50px; margin: 10px 0 18px; padding: 0 16px;
+      border: 1px solid var(--line); border-radius: 16px; background: var(--card); font-weight: 800; line-height: 1.3;
+    }
+    .tp-more svg { flex: none; fill: var(--ink); }
+    .tp-grid { display: grid; gap: clamp(10px, 2vw, 20px); grid-template-columns: repeat(auto-fill, minmax(min(46%, 240px), 1fr)); }
+    @media (max-width: 440px) { .tp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .tp-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+    .tp-card .tp-ph { aspect-ratio: 1; background: var(--tint); }
+    .tp-card .tp-tx { padding: 14px 12px 16px; }
+    .tp-card i { display: block; height: 10px; border-radius: 6px; background: var(--line); }
+    .tp-card i.a { width: 70%; height: 16px; }
+    .tp-card i.b { margin-top: 10px; }
+    .tp-card i.c { width: 80%; margin-top: 6px; }
+    .tp-card i.d { width: 40%; height: 16px; margin-top: 16px; background: var(--price); }
+    /* The loading animation: a soft light sweeping across each grey card. */
+    .tp-card::after {
+      content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+      background: linear-gradient(90deg, var(--shine0) 30%, var(--shine) 50%, var(--shine0) 70%);
+      animation: tp-sweep 1.6s ease-in-out infinite;
+    }
+    @keyframes tp-sweep { 0% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .tp-card::after { display: none; } }
+    .tp-nojs { padding: 24px 0; color: var(--muted); }
+
+    /* footer */
+    .tp-foot { background: var(--deep); color: #d2eff1; }
+    .tp-cols { display: grid; gap: 14px 28px; grid-template-columns: repeat(auto-fill, minmax(max(250px, calc((100% - 56px) / 3)), 1fr)); }
+    .tp-foot strong { display: block; color: #fff; font: 600 22px/1.08 Fredoka, system-ui, sans-serif; }
+    .tp-foot .tp-l { margin-top: 4px; }
+    .tp-foot small { display: block; margin-top: 4px; font-size: 14px; color: #b4dfe2; }
+    .tp-foot .tp-c3 { font-size: 14px; color: #b4dfe2; }
   </style>
 </head>
 <body>
-  <div id="splash" aria-live="polite">
-    <div class="dot" aria-hidden="true"></div>
-    <div>Terii Print</div>
-    <small>Chargement des modèles…</small>
+  <div id="tp-boot">
+    <header class="tp-hd">
+      <button class="tp-logo" type="button" data-go="top" aria-label="Terii Print, haut de la page"><svg width="30" height="30" aria-hidden="true" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="16" r="15" fill="#ffc23d"/><path d="M9 18c2-5 5-7 7-7s5 2 7 7c-2 3-4.5 4-7 4s-5-1-7-4z" fill="#0c7782"/><circle cx="16" cy="9" r="2.6" fill="#0c7782"/><path d="M8.5 19.5l-3 2M23.5 19.5l3 2M11 21l-2 4M21 21l2 4" stroke="#0c7782" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><span>Terii Print</span></button>
+      <span class="tp-sp"></span>
+      <button class="tp-nav" type="button" data-go="tp-shop">Les modèles</button>
+      <a class="tp-basket" href="#/panier" aria-label="Panier"><svg viewBox="0 0 512 512" aria-hidden="true"><path transform="matrix(1 0 0 -1 0 512)" d="M469 320H367L274 460C270 466 263 469 256 469C249 469 242 466 238 460L145 320H43C31 320 21 310 21 299C21 297 22 295 22 293L76 95C81 77 98 64 117 64H395C414 64 431 77 436 95L490 293L491 299C491 310 481 320 469 320ZM256 410 316 320H196L256 410ZM395 107 118 106 71 277H442L395 107ZM256 235C233 235 213 215 213 192C213 169 233 149 256 149C279 149 299 169 299 192C299 215 279 235 256 235Z"/></svg><span class="tp-t">Panier</span><span class="tp-n"></span></a>
+    </header>
+    <div id="tp-boot-scroll">
+      <section class="tp-hero">
+        <div class="tp-wrap"><div class="tp-row">
+          <div class="tp-copy">
+            <h1>Petits trésors imprimés en 3D à Tahiti</h1>
+            <p>Animaux articulés, fidgets et porte-clés, imprimés à la commande dans notre petit atelier. Remplissez votre panier, puis <span class="tp-nw">envoyez-nous</span> votre commande par message.</p>
+            <div class="tp-btns">
+              <button class="tp-btn" type="button" data-go="tp-shop">Voir les modèles</button>
+              <button class="tp-btn ghost" type="button" data-go="tp-how">Comment commander</button>
+            </div>
+          </div>
+          <div class="tp-fig"><svg aria-hidden="true" preserveAspectRatio="xMidYMax slice" viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="hsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd3d6"/><stop offset=".55" stop-color="#1aa3b0"/><stop offset="1" stop-color="#0c7782"/></linearGradient>
+<linearGradient id="hsand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6b3"/><stop offset="1" stop-color="#f3c77e"/></linearGradient>
+<radialGradient id="hsun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffc23d"/></radialGradient>
+<linearGradient id="hshell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#f08a24"/></linearGradient>
+</defs>
+<rect width="600" height="360" fill="url(#hsea)"/>
+<circle cx="520" cy="58" r="40" fill="url(#hsun)" opacity=".95"/>
+<g fill="none" stroke="#bff3f2" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M20 70q30-14 60 0t60 0 60 0"/><path d="M250 40q25-12 50 0t50 0"/><path d="M380 120q30-14 60 0t60 0"/></g>
+<path d="M0 300q80-30 160-8t170 4 150-14 120 6v72H0z" fill="url(#hsand)"/>
+<g fill="#ff7f66"><path d="M70 300c-6-30 4-44 8-60 4 16 2 30 10 40 4-14 12-20 16-30 0 20-6 34-10 50z"/><path d="M500 304c-4-24 6-36 10-50 2 14 0 24 8 34 4-10 10-16 14-24-2 16-6 28-10 40z" fill="#ff9f8a"/></g>
+<g fill="#2f9e57"><path d="M120 300c-2-26 6-46 4-64 10 20 6 40 6 64z"/><path d="M450 300c0-20 8-34 6-50 8 16 4 32 4 50z"/></g>
+<g transform="translate(300 175) rotate(-12)">
+<g fill="#2f9e57" stroke="#1d6f3c" stroke-width="3" stroke-linejoin="round"><path d="M-60-30c-40-28-78-26-92-12 22 6 44 22 66 38z"/><path d="M60-30c40-28 78-26 92-12-22 6-44 22-66 38z"/><path d="M-52 40c-30 12-44 30-44 44 18-6 36-18 54-34z"/><path d="M52 40c30 12 44 30 44 44-18-6-36-18-54-34z"/><path d="M-10 72l10 26 10-26z"/><ellipse cx="0" cy="-84" rx="24" ry="22"/></g>
+<circle cx="-9" cy="-92" r="3.6" fill="#10252c"/><circle cx="9" cy="-92" r="3.6" fill="#10252c"/>
+<ellipse cx="0" cy="8" rx="76" ry="84" fill="url(#hshell)" stroke="#b5561b" stroke-width="4"/>
+<g fill="none" stroke="#b5561b" stroke-width="4" stroke-linecap="round"><path d="M-74-18h148M-76 18h152M-66 52h132M-62-50h124"/><path d="M-26-74v156M26-74v156"/></g>
+<g fill="#fff" opacity=".35"><ellipse cx="-36" cy="-36" rx="16" ry="8"/><ellipse cx="22" cy="-62" rx="10" ry="5"/></g>
+</g>
+<g fill="#fff" opacity=".7"><circle cx="384" cy="70" r="6"/><circle cx="400" cy="46" r="4"/><circle cx="392" cy="26" r="3"/></g>
+<g transform="translate(110 150)"><path d="M0 0c16-14 40-14 52 0-12 14-36 14-52 0z" fill="#ffc23d"/><path d="M50 0l16-12v24z" fill="#ffc23d"/><circle cx="12" cy="-2" r="2.6" fill="#10252c"/></g>
+<g transform="translate(470 200) scale(.7)"><path d="M0 0c16-14 40-14 52 0-12 14-36 14-52 0z" fill="#fff"/><path d="M50 0l16-12v24z" fill="#fff"/><circle cx="12" cy="-2" r="2.6" fill="#10252c"/></g>
+</svg></div>
+        </div></div>
+      </section>
+
+      <section class="tp-how tp-band" id="tp-how">
+        <div class="tp-in">
+          <h2>Comment commander</h2>
+          <div class="tp-steps">
+            <div class="tp-step"><div class="tp-num">1</div><div><b>Remplissez votre panier</b><span>Choisissez vos modèles, leur couleur quand elle est au choix, et la quantité.</span></div></div>
+            <div class="tp-step"><div class="tp-num">2</div><div><b>Envoyez la commande</b><span>Votre message est déjà écrit, il n’y a plus qu’à l’envoyer. Pas de paiement en ligne.</span></div></div>
+            <div class="tp-step"><div class="tp-num">3</div><div><b>On vous répond</b><span>Chaque objet est imprimé pour vous : on vous dit le délai, puis on convient du retrait ou de la livraison.</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tp-band" id="tp-shop">
+        <div class="tp-in">
+          <div class="tp-head"><h2>Les modèles</h2><span role="status">Chargement des modèles…</span></div>
+          <div class="tp-search" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<span>Rechercher : tortue, fidget, porte-clés…</span>
+          </div>
+          <div class="tp-chips" aria-hidden="true"><i style="width:54px"></i><i style="width:150px"></i><i style="width:96px"></i><i style="width:84px"></i><i style="width:76px"></i></div>
+          <div class="tp-more" aria-hidden="true"><svg width="10" height="12" viewBox="0 0 10 12"><path d="M1 1L9 6L1 11Z"/></svg>Plus de filtres : prix</div>
+          <noscript>
+            <style>.tp-grid { display: none; }</style>
+            <p class="tp-nojs">Pour voir nos modèles imprimés en 3D, activez JavaScript dans votre navigateur.</p>
+          </noscript>
+          <div class="tp-grid" aria-hidden="true"><div class="tp-card"><div class="tp-ph"></div><div class="tp-tx"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div></div><div class="tp-card"><div class="tp-ph"></div><div class="tp-tx"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div></div><div class="tp-card"><div class="tp-ph"></div><div class="tp-tx"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div></div><div class="tp-card"><div class="tp-ph"></div><div class="tp-tx"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div></div><div class="tp-card"><div class="tp-ph"></div><div class="tp-tx"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div></div><div class="tp-card"><div class="tp-ph"></div><div class="tp-tx"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div></div><div class="tp-card"><div class="tp-ph"></div><div class="tp-tx"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div></div><div class="tp-card"><div class="tp-ph"></div><div class="tp-tx"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div></div></div>
+        </div>
+      </section>
+
+      <footer class="tp-foot tp-band">
+        <div class="tp-in tp-cols">
+          <div><strong>Terii Print</strong><div class="tp-l">Impression 3D artisanale à Tahiti.</div><small>Objets imprimés à la commande, en PLA. Prix en francs Pacifique (frs).</small></div>
+          <div></div>
+          <div class="tp-c3">Les modèles 3D appartiennent à leurs auteurs et sont utilisés selon leur licence, créditée sur chaque fiche. Nous vendons des objets imprimés, jamais les fichiers 3D.</div>
+        </div>
+      </footer>
+    </div>
   </div>
-  <noscript>
-    <p style="font-family:sans-serif;padding:24px">Terii Print : activez JavaScript pour voir nos modèles imprimés en 3D à Tahiti.</p>
-  </noscript>
   <script>
-    // Hide the loading screen once Flutter has drawn its first frame.
-    window.addEventListener('flutter-first-frame', function () {
-      var s = document.getElementById('splash');
-      if (s) { s.style.opacity = '0'; setTimeout(function () { s.remove(); }, 350); }
-    });
+    (function () {
+      var boot = document.getElementById('tp-boot');
+      var scroller = document.getElementById('tp-boot-scroll');
+      // The owner check page doesn't look like the home page: show the plain background only.
+      if (/^#\/verif/.test(location.hash)) boot.classList.add('bare');
+      // Buttons scroll to their section (no change to the address: Flutter reads it).
+      boot.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-go]');
+        if (!b) return;
+        var id = b.getAttribute('data-go');
+        var el = id === 'top' ? null : document.getElementById(id);
+        scroller.scrollTo({ top: el ? el.offsetTop : 0, behavior: 'smooth' });
+      });
+      // Same number on the basket button as the site shows (the basket is kept in this browser).
+      try {
+        var n = 0, lines = JSON.parse(localStorage.getItem('teriiprint_panier') || '[]');
+        for (var i = 0; i < lines.length; i++) n += Math.max(0, parseInt(lines[i].q, 10) || 0);
+        if (n > 0) {
+          var basket = boot.querySelector('.tp-basket');
+          basket.classList.add('has');
+          basket.querySelector('.tp-n').textContent = n;
+          basket.setAttribute('aria-label', 'Panier, ' + n + ' article' + (n > 1 ? 's' : ''));
+        }
+      } catch (e) {}
+      // Start the card animation on the page clock, so Flutter's copy of it carries on in step.
+      try { document.getAnimations().forEach(function (a) { a.startTime = 0; }); } catch (e) {}
+      // Called by Flutter once it shows the same page at the same place.
+      window.tpBootDone = function () {
+        if (!boot.isConnected || boot.classList.contains('gone')) return;
+        boot.classList.add('gone');
+        setTimeout(function () { boot.remove(); }, 300);
+      };
+      // Safety net if Flutter never calls it.
+      window.addEventListener('flutter-first-frame', function () { setTimeout(window.tpBootDone, 3000); });
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

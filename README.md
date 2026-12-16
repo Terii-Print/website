@@ -208,6 +208,18 @@ flutter run -d chrome
 `flutter test` checks the CSV files; `flutter build web` makes the site in
 `build/web`.
 
+### What shows while the site starts
+
+Flutter takes a few seconds to start on a slow phone connection. Meanwhile
+`web/index.html` shows a plain-HTML copy of the top of the page: header,
+banner, « Comment commander », the models section with grey cards (the only
+loading animation) and the footer. Flutter replaces it at the same scroll
+position once it has drawn the real page, then fetches the models.
+
+If you change a text or the look of those parts in `lib/ui/home_page.dart`,
+change `web/index.html` the same way, or visitors will see the copy change
+when Flutter takes over.
+
 ## Publish on GitHub Pages
 
 1. Create a repository on GitHub (for example `teriiprint-site`). GitHub Pages
