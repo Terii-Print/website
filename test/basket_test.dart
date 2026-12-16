@@ -78,4 +78,31 @@ void main() {
     b.prune(catalogue(rexVisible: 'no'));
     expect(b.lines.map((l) => l.modelId), ['ananas']);
   });
+
+  test('contact details: full name, phone and e-mail are required', () {
+    expect(Customer.nameError(''), isNotNull);
+    expect(Customer.nameError('Teva'), isNotNull);
+    expect(Customer.nameError('Teva Tetuanui'), isNull);
+    expect(Customer.phoneError(''), isNotNull);
+    expect(Customer.phoneError('87 12 34'), isNotNull);
+    expect(Customer.phoneError('87 12 34 56'), isNull);
+    expect(Customer.phoneError('40.12.34.56'), isNull);
+    expect(Customer.phoneError('+689 87 12 34 56'), isNull);
+    expect(Customer.phoneError('+33 6 12 34 56 78'), isNull);
+    expect(Customer.phoneError('87 12 ab 56'), isNotNull);
+    expect(Customer.emailError(''), isNotNull);
+    expect(Customer.emailError('teva@mail'), isNotNull);
+    expect(Customer.emailError('teva@mail.pf'), isNull);
+  });
+
+  test('the message carries the contact details', () {
+    final b = Basket()..add('rex', 'vert');
+    final c = Customer()
+      ..name = ' Teva Tetuanui '
+      ..phone = '87 12 34 56'
+      ..email = 'teva@mail.pf';
+    expect(c.isComplete, isTrue);
+    final msg = b.message(catalogue(), c);
+    expect(msg, contains('Total : 1 000 frs.\n\nNom : Teva Tetuanui\nTéléphone : 87 12 34 56\nE-mail : teva@mail.pf\n\nMerci !'));
+  });
 }

@@ -119,15 +119,28 @@ to copy, and the footer says « [coordonnées à compléter] ».
 
 Customers pick a colour and a quantity on a model's page, then « Ajouter au
 panier ». The « Panier » button in the header (link `…/#/panier`) lists the
-items with the total in frs. « Envoyer la commande » opens the contact channel
-with the whole order written, for example:
+items with the total in frs. Before sending, the customer must give their
+**full name, phone number and e-mail** (« Vos coordonnées »): the order can't
+be sent until all three are valid (first and last name; 8 digits, or an
+international number starting with + or 00; a real-looking e-mail address).
+« Envoyer la commande » then opens the contact channel with the whole order
+written, for example:
 
 ```
 Ia ora na Terii Print ! Je voudrais commander :
 - 2 × T-rex articulé (couleur : Orange) : 2 000 frs
 - 1 × Porte-clés ananas (couleur : Jaune + Vert) : 800 frs
-Total : 2 800 frs. Merci !
+Total : 2 800 frs.
+
+Nom : Teva Tetuanui
+Téléphone : 87 12 34 56
+E-mail : teva@mail.pf
+
+Merci !
 ```
+
+The contact details only go into that message: the site doesn't store them
+or send them anywhere else (they are kept on screen during the visit only).
 
 The basket stays in the customer's browser (it survives closing the page) and
 nothing is stored on a server: the order exists once they send the message.

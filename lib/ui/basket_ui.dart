@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/basket.dart';
@@ -151,8 +152,69 @@ class QtyStepper extends StatelessWidget {
 }
 
 /// The basket, over the catalogue (#/panier).
-class BasketSheet extends StatelessWidget {
+class BasketSheet extends StatefulWidget {
   const BasketSheet({super.key});
+
+  @override
+  State<BasketSheet> createState() => _BasketSheetState();
+}
+
+class _BasketSheetState extends State<BasketSheet> {
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _phoneFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  bool _init = false;
+
+  /// Errors show once the customer has tried to send.
+  bool _tried = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_init) {
+      _init = true;
+      final c = BasketScope.of(context).customer;
+      _name.text = c.name;
+      _phone.text = c.phone;
+      _email.text = c.email;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _phone, _email]) {
+      c.dispose();
+    }
+    for (final f in [_nameFocus, _phoneFocus, _emailFocus]) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  /// The order message with the contact details, or null (and the errors
+  /// shown) while a detail is missing or wrong.
+  String? _checkedMessage(Catalogue cat, Basket basket) {
+    final c = basket.customer
+      ..name = _name.text
+      ..phone = _phone.text
+      ..email = _email.text;
+    if (!c.isComplete) {
+      setState(() => _tried = true);
+      (Customer.nameError(c.name) != null
+              ? _nameFocus
+              : Customer.phoneError(c.phone) != null
+                  ? _phoneFocus
+                  : _emailFocus)
+          .requestFocus();
+      toast(context, 'Complétez vos coordonnées pour envoyer la commande.');
+      return null;
+    }
+    TextInput.finishAutofillContext();
+    return basket.message(cat, c);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -162,10 +224,7 @@ class BasketSheet extends StatelessWidget {
     if (cat == null) {
       return DialogShell(
         heading: 'Votre panier',
-        child: SizedBox(
-          height: 200,
-          child: Center(child: CircularProgressIndicator(color: p.sea)),
-        ),
+        child: SizedBox(height: 200, child: Center(child: CircularProgressIndicator(color: p.sea))),
       );
     }
     final note = body(14, color: p.muted);
@@ -187,89 +246,62 @@ class BasketSheet extends StatelessWidget {
       for (final l in lines) {
         children.add(_LineTile(line: l, catalogue: cat, basket: basket));
       }
-      children.add(
-        Container(
-          padding: const EdgeInsets.only(top: 14),
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: p.line)),
+      children.add(Container(
+        padding: const EdgeInsets.only(top: 14),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
+        child: Row(children: [
+          Expanded(
+            child: Text('Total (${basket.count} article${basket.count > 1 ? 's' : ''})',
+                style: body(17, weight: FontWeight.w800, color: p.ink)),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Text(
-                  'Total (${basket.count} article${basket.count > 1 ? 's' : ''})',
-                  style: body(17, weight: FontWeight.w800, color: p.ink),
-                ),
-              ),
-              Text(
-                formatPrice(basket.total(cat)),
-                style: title(28, weight: FontWeight.w700, color: p.coral, height: 1.1),
-              ),
-            ],
-          ),
+          Text(formatPrice(basket.total(cat)), style: title(28, weight: FontWeight.w700, color: p.coral, height: 1.1)),
+        ]),
+      ));
+      children.add(Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 12),
+        child: Text(
+          'Pas de paiement en ligne : après votre message, on vous confirme le délai, '
+          'puis on convient du retrait ou de la livraison.',
+          style: note,
         ),
-      );
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 12),
-          child: Text(
-            'Pas de paiement en ligne : après votre message, on vous confirme le délai, '
-            'puis on convient du retrait ou de la livraison.',
-            style: note,
-          ),
-        ),
-      );
+      ));
       if (lines.any((l) => cat.byId(l.modelId)!.toy)) {
-        children.add(
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: p.warnBg, borderRadius: BorderRadius.circular(12)),
-            child: Text(
-              'Certains objets ne conviennent pas aux enfants de moins de 3 ans',
-              style: body(14, weight: FontWeight.w800, color: p.warn),
-            ),
-          ),
-        );
+        children.add(Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: p.warnBg, borderRadius: BorderRadius.circular(12)),
+          child: Text('Certains objets ne conviennent pas aux enfants de moins de 3\u00A0ans',
+              style: body(14, weight: FontWeight.w800, color: p.warn)),
+        ));
       }
+      children.add(_contactForm(context, basket.customer));
+
       final s = cat.settings;
       final direct = s.contactSet && contactLink(s, '').startsWith('https:');
-      children.add(
-        TpButton('Envoyer la commande', wide: true, onTap: () => sendOrder(context, s, basket.message(cat))),
-      );
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Wrap(
-            spacing: 14,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (direct) Text('Ouvre ${contactTypes[s.contactType]} avec votre commande déjà écrite.', style: note),
-              if (direct) TextLink('Copier le message', size: 14, onTap: () => copyText(context, basket.message(cat))),
-              TextLink(
-                'Vider le panier',
-                size: 14,
-                onTap: () {
-                  final saved = basket.lines.map((l) => BasketLine(l.modelId, l.colourId, l.qty)).toList();
-                  basket.clear();
-                  toast(
-                    context,
-                    'Panier vidé',
-                    action: 'Annuler',
-                    onAction: () {
-                      for (final l in saved) {
-                        basket.add(l.modelId, l.colourId, l.qty);
-                      }
-                    },
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      );
+      children.add(TpButton('Envoyer la commande', wide: true, onTap: () {
+        final msg = _checkedMessage(cat, basket);
+        if (msg != null) sendOrder(context, s, msg);
+      }));
+      children.add(Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Wrap(spacing: 14, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          if (direct) Text('Ouvre ${contactTypes[s.contactType]} avec votre commande déjà écrite.', style: note),
+          if (direct)
+            TextLink('Copier le message', size: 14, onTap: () {
+              final msg = _checkedMessage(cat, basket);
+              if (msg != null) copyText(context, msg);
+            }),
+          TextLink('Vider le panier', size: 14, onTap: () {
+            final saved = basket.lines.map((l) => BasketLine(l.modelId, l.colourId, l.qty)).toList();
+            basket.clear();
+            toast(context, 'Panier vidé', action: 'Annuler', onAction: () {
+              for (final l in saved) {
+                basket.add(l.modelId, l.colourId, l.qty);
+              }
+            });
+          }),
+        ]),
+      ));
     }
 
     return Title(
@@ -281,6 +313,124 @@ class BasketSheet extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
         ),
+      ),
+    );
+  }
+
+  /// Full name, phone and e-mail: required before the order can be sent.
+  Widget _contactForm(BuildContext context, Customer c) {
+    final p = context.tp;
+    Widget field({
+      required String label,
+      required TextEditingController controller,
+      required FocusNode focus,
+      required String? Function(String) check,
+      required void Function(String) save,
+      required TextInputType type,
+      required List<String> autofill,
+      required String hint,
+      FocusNode? next,
+      TextCapitalization caps = TextCapitalization.none,
+    }) {
+      OutlineInputBorder line(Color c, double w) =>
+          OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: c, width: w));
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(label, style: body(14, weight: FontWeight.w800, color: p.muted)),
+        ),
+        TextField(
+          controller: controller,
+          focusNode: focus,
+          keyboardType: type,
+          autofillHints: autofill,
+          textCapitalization: caps,
+          autocorrect: false,
+          textInputAction: next == null ? TextInputAction.done : TextInputAction.next,
+          onSubmitted: (_) => next?.requestFocus(),
+          onChanged: (v) {
+            save(v);
+            if (_tried) setState(() {});
+          },
+          style: body(16, color: p.ink, height: 1.3),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: p.bg,
+            hintText: hint,
+            hintStyle: body(16, color: p.muted.withValues(alpha: .7), height: 1.3),
+            errorText: _tried ? check(controller.text) : null,
+            errorMaxLines: 3,
+            errorStyle: body(13, weight: FontWeight.w700, color: p.bad, height: 1.3),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            border: line(p.line, 2),
+            enabledBorder: line(p.line, 2),
+            focusedBorder: line(TP.sun, 3),
+            errorBorder: line(p.bad, 2),
+            focusedErrorBorder: line(p.bad, 3),
+          ),
+        ),
+      ]);
+    }
+
+    final phone = field(
+      label: 'Téléphone',
+      controller: _phone,
+      focus: _phoneFocus,
+      next: _emailFocus,
+      check: Customer.phoneError,
+      save: (v) => c.phone = v,
+      type: TextInputType.phone,
+      autofill: const [AutofillHints.telephoneNumber],
+      hint: '87 12 34 56',
+    );
+    final email = field(
+      label: 'E-mail',
+      controller: _email,
+      focus: _emailFocus,
+      check: Customer.emailError,
+      save: (v) => c.email = v,
+      type: TextInputType.emailAddress,
+      autofill: const [AutofillHints.email],
+      hint: 'nom@exemple.pf',
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(border: Border.all(color: p.line), borderRadius: BorderRadius.circular(14)),
+      child: AutofillGroup(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Vos coordonnées', style: body(17, weight: FontWeight.w800, color: p.ink)),
+          const SizedBox(height: 2),
+          Text(
+            'Obligatoires, pour que l’on puisse vous recontacter. Elles sont ajoutées à votre message '
+            'et ne sont pas enregistrées sur ce site.',
+            style: body(14, color: p.muted),
+          ),
+          const SizedBox(height: 12),
+          field(
+            label: 'Prénom et nom',
+            controller: _name,
+            focus: _nameFocus,
+            next: _phoneFocus,
+            check: Customer.nameError,
+            save: (v) => c.name = v,
+            type: TextInputType.name,
+            autofill: const [AutofillHints.name],
+            hint: 'Prénom Nom',
+            caps: TextCapitalization.words,
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, box) => box.maxWidth < 460
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [phone, const SizedBox(height: 10), email])
+                : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: phone),
+                    const SizedBox(width: 12),
+                    Expanded(child: email),
+                  ]),
+          ),
+        ]),
       ),
     );
   }

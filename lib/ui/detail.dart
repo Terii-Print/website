@@ -439,7 +439,7 @@ class _OrderSheetState extends State<_OrderSheet> {
           TextField(
             controller: _text,
             minLines: 4,
-            maxLines: 8,
+            maxLines: 14,
             style: body(16, color: p.ink, height: 1.4),
             decoration: InputDecoration(
               filled: true,

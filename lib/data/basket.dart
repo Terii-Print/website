@@ -34,6 +34,9 @@ class Basket extends ChangeNotifier {
   final BasketStore? store;
   final List<BasketLine> _lines = [];
 
+  /// Contact details typed at checkout, kept for this visit only.
+  final customer = Customer();
+
   List<BasketLine> get lines => List.unmodifiable(_lines);
   bool get isEmpty => _lines.isEmpty;
 
@@ -102,9 +105,10 @@ class Basket extends ChangeNotifier {
     return m.required.map((c) => cat.colour(c.colourId).name).join(' + ');
   }
 
-  /// The order, ready to send by WhatsApp, Messenger, SMS or e-mail.
-  String message(Catalogue cat) {
-    String price(int n) => formatPrice(n).replaceAll(' ', ' ');
+  /// The order, ready to send by WhatsApp, Messenger, SMS or e-mail, with
+  /// the customer's contact details when given.
+  String message(Catalogue cat, [Customer? who]) {
+    String price(int n) => formatPrice(n).replaceAll('\u00A0', ' ');
     final b = StringBuffer('Ia ora na Terii Print ! Je voudrais commander :\n');
     for (final l in _lines) {
       final m = cat.byId(l.modelId);
@@ -112,7 +116,15 @@ class Basket extends ChangeNotifier {
       final c = colourText(cat, m, l.colourId);
       b.write('- ${l.qty} × ${m.name}${c.isEmpty ? '' : ' (couleur : $c)'} : ${price(m.price * l.qty)}\n');
     }
-    b.write('Total : ${price(total(cat))}. Merci !');
+    if (who == null) {
+      b.write('Total : ${price(total(cat))}. Merci !');
+    } else {
+      b.write('Total : ${price(total(cat))}.\n\n');
+      b.write('Nom : ${who.name.trim()}\n');
+      b.write('Téléphone : ${who.phone.trim()}\n');
+      b.write('E-mail : ${who.email.trim()}\n\n');
+      b.write('Merci !');
+    }
     return b.toString();
   }
 
@@ -140,5 +152,41 @@ class Basket extends ChangeNotifier {
     } catch (_) {
       _lines.clear();
     }
+  }
+}
+
+/// The customer's contact details, required at checkout. They only go into
+/// the message the customer sends: the site never stores or sends them.
+class Customer {
+  String name = '';
+  String phone = '';
+  String email = '';
+
+  bool get isComplete => nameError(name) == null && phoneError(phone) == null && emailError(email) == null;
+
+  /// First name and last name.
+  static String? nameError(String v) {
+    final words = v.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return 'Indiquez votre prénom et votre nom.';
+    if (words.length < 2 || v.trim().length < 3) return 'Indiquez votre prénom et votre nom.';
+    return null;
+  }
+
+  /// 8 digits in French Polynesia (87 12 34 56, 40 12 34 56), or an
+  /// international number starting with + or 00.
+  static String? phoneError(String v) {
+    final t = v.trim();
+    if (t.isEmpty) return 'Indiquez votre numéro de téléphone.';
+    if (!RegExp(r'^[+0-9][0-9 .()-]*$').hasMatch(t)) return 'Numéro invalide : chiffres uniquement.';
+    final digits = t.replaceAll(RegExp(r'[^0-9]'), '');
+    final intl = t.startsWith('+') || t.startsWith('00');
+    final ok = intl ? digits.length >= 8 && digits.length <= 15 : digits.length == 8;
+    return ok ? null : 'Numéro incomplet : 8 chiffres (87\u00A012\u00A034\u00A056), ou +33… depuis l’étranger.';
+  }
+
+  static String? emailError(String v) {
+    final t = v.trim();
+    if (t.isEmpty) return 'Indiquez votre adresse e-mail.';
+    return RegExp(r'^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$').hasMatch(t) ? null : 'Adresse e-mail invalide (ex. nom@exemple.pf).';
   }
 }
