@@ -520,8 +520,9 @@ class _LineTile extends StatelessWidget {
 }
 
 /// Last step when orders are e-mailed: the customer checks the order and
-/// confirms. The service e-mails it to the shop and sends the customer a
-/// confirmation. If it fails, the order can still go by message.
+/// sends it. The service e-mails it to the shop, then sends the customer an
+/// acknowledgement of receipt; the shop confirms the order itself later.
+/// If it fails, the order can still go by message.
 class OrderConfirmSheet extends StatefulWidget {
   const OrderConfirmSheet({super.key});
 
@@ -554,7 +555,7 @@ class _OrderConfirmSheetState extends State<OrderConfirmSheet> {
     final basket = BasketScope.of(context);
     if (cat == null) {
       return DialogShell(
-        heading: 'Confirmer la commande',
+        heading: 'Vérifier la commande',
         child: SizedBox(height: 200, child: Center(child: CircularProgressIndicator(color: p.sea))),
       );
     }
@@ -581,14 +582,15 @@ class _OrderConfirmSheetState extends State<OrderConfirmSheet> {
               r.test
                   ? 'Mode test : aucun e-mail n’a été envoyé (le service de commande est en test).'
                   : r.receipt
-                  ? 'Un e-mail de confirmation vient de partir à ${who.email.trim()}. '
+                  ? 'Un accusé de réception vient de partir à ${who.email.trim()}. '
                       'Pensez à regarder dans les courriers indésirables.'
-                  : 'L’e-mail de confirmation n’a pas pu partir : notez votre numéro de commande.',
+                  : 'L’accusé de réception n’a pas pu partir : notez votre numéro de commande.',
               style: note,
             ),
             const SizedBox(height: 8),
-            Text('Pas de paiement en ligne : on vous recontacte pour le délai, '
-                'puis on convient du retrait ou de la livraison.', style: note),
+            Text('Ce n’est pas encore une confirmation : Terii Print vérifie votre commande, puis vous la '
+                'confirme avec le délai, et on convient du retrait ou de la livraison. Pas de paiement en ligne.',
+                style: note),
             const SizedBox(height: 18),
             TpButton('Fermer', wide: true, onTap: () => Navigator.of(context).popUntil((route) => route.isFirst)),
           ]),
@@ -648,13 +650,13 @@ class _OrderConfirmSheetState extends State<OrderConfirmSheet> {
               style: body(14, weight: FontWeight.w700, color: p.bad)),
         ),
       Text(
-        'En confirmant, votre commande part chez Terii Print et vous recevez un e-mail de confirmation '
-        'à ${who.email.trim()}. Pas de paiement en ligne.',
+        'Votre commande part chez Terii Print, puis vous recevez un accusé de réception à '
+        '${who.email.trim()}. Terii Print vous confirme ensuite la commande. Pas de paiement en ligne.',
         style: note,
       ),
       const SizedBox(height: 12),
       TpButton(
-        _sending ? 'Envoi en cours…' : 'Confirmer la commande',
+        _sending ? 'Envoi en cours…' : 'Envoyer la commande',
         wide: true,
         onTap: _sending || lines.isEmpty ? null : () => _confirm(cat, basket),
       ),
@@ -671,7 +673,7 @@ class _OrderConfirmSheetState extends State<OrderConfirmSheet> {
     ]);
 
     return DialogShell(
-      heading: 'Confirmer la commande',
+      heading: 'Vérifier la commande',
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),

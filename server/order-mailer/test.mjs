@@ -124,6 +124,18 @@ await test('shop e-mail failing: error, so the site falls back to a message', as
   assert.equal(brevoCalls.length, 1);
 });
 
+await test('wording: the customer gets a receipt, the shop a confirmation to send', async () => {
+  const { status, data } = await post(order(), env({ BREVO_API_KEY: 'k' }));
+  assert.equal(status, 200);
+  const [shop, customer] = brevoCalls.map((c) => c.body);
+  assert.ok(customer.subject.startsWith(`Commande n° ${data.order} bien reçue`));
+  assert.ok(customer.htmlContent.includes('pas encore confirmée'));
+  assert.ok(customer.htmlContent.includes('accusé de réception'));
+  assert.ok(!/confirme la réception|e-mail de confirmation/.test(customer.htmlContent));
+  assert.ok(shop.htmlContent.includes('Pour accepter la commande'));
+  assert.ok(shop.htmlContent.includes(`Votre commande n° ${data.order} est confirmée.`));
+});
+
 await test('receipt failing: order still accepted', async () => {
   brevoStatus = [201, 400];
   const { status, data } = await post(order(), env({ BREVO_API_KEY: 'k' }));

@@ -147,8 +147,10 @@ or send them anywhere else (they are kept on screen during the visit only).
 ### Order e-mails (prepared, off for now)
 
 Once `order_endpoint` is set, checkout becomes « Valider la commande » then
-« Confirmer la commande »: the order is e-mailed to teriiprint@outlook.com and
-the customer receives a confirmation with an order number, automatically.
+« Envoyer la commande »: the order is e-mailed to teriiprint@outlook.com, then
+the customer automatically receives an acknowledgement of receipt with an
+order number. You confirm the order yourself afterwards, by replying to the
+order e-mail (it holds a confirmation text to copy).
 Setup (free Brevo and Cloudflare accounts) is in
 [server/order-mailer/README.md](server/order-mailer/README.md).
 

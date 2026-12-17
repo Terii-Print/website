@@ -1,15 +1,23 @@
 # Order e-mails (prepared, off until you switch them on)
 
-When a customer confirms their basket, the site sends the order to this small
-service, which e-mails:
+When a customer sends their basket, the site passes the order to this small
+service, which e-mails, in this order:
 
 - **the order to the shop** (teriiprint@outlook.com): customer, phone, e-mail,
   items, total. Replying to it writes straight to the customer. If you want,
   a copy of it also goes to a second inbox kept as an order archive
   (`ORDER_LOG_EMAIL`, e.g. teriiprint@gmail.com);
-- **a confirmation to the customer**, with the order number (TP-261215-K7QM),
-  the items and the total, and a note that nothing was paid online. It is a
-  confirmation, not an invoice. Replying to it writes to the shop.
+- then, only once Brevo has accepted the shop's e-mail, **an acknowledgement
+  of receipt to the customer** (« Commande n° … bien reçue »), with the order
+  number (TP-261215-K7QM), the items and the total. It says the order is not
+  confirmed yet and that nothing was paid online. Replying to it writes to
+  the shop. If the shop's e-mail fails, the customer gets nothing and the
+  site offers to send the order by message instead.
+
+**You confirm the order yourself**, once you accept it: reply to the order
+e-mail (the reply goes to the customer). The e-mail includes a confirmation
+text to copy, with the customer's first name, the order number and the total;
+fill in the date and the pickup or delivery.
 
 The site can't send e-mail itself (GitHub Pages only serves files), so the
 service runs as a free **Cloudflare Worker** and sends through **Brevo**, a
@@ -56,7 +64,7 @@ the service reads the catalogue there.
 2. **Senders, domains > Domains**: add `teriiprint.store` and choose to
    authenticate it automatically (Brevo signs in to your DNS provider and adds
    its records), or copy the records it shows (Brevo code, DKIM, DMARC) into
-   your DNS. Your orders and confirmations are then sent from your own
+   your DNS. Your orders and receipts are then sent from your own
    domain, which mail services trust far more.
 3. **Senders**: add `commandes@teriiprint.store`, name « Terii Print ». If
    Brevo e-mails a code to that address, set up Email Routing first (below)
@@ -104,7 +112,7 @@ in a browser: it should show `"ok":true`, `"dryRun":true` and `"brevoKey":true`.
 1. In `web/catalogue/settings.csv`, put the Worker's address as the value of
    `order_endpoint`, then commit and push.
 2. On the site, fill a basket and confirm: the button now reads « Valider la
-   commande », then « Confirmer la commande ». In test mode the thank-you
+   commande », then « Envoyer la commande ». In test mode the thank-you
    screen says « Mode test : aucun e-mail n'a été envoyé ».
 3. When that works, set `DRY_RUN` to `0` and confirm a real order with your
    own e-mail address. Check that both e-mails arrive (look in Outlook's

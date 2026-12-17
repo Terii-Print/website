@@ -81,8 +81,10 @@ export default {
         return json(503, fail('config', 'Le service d’e-mail n’est pas encore configuré.'), cors);
       }
 
-      // The shop's copy matters most: without it the order is lost, so the
-      // site falls back to sending it by message.
+      // The shop's copy goes first and matters most: without it the order is
+      // lost, so the site falls back to sending it by message, and the
+      // customer gets no acknowledgement for an order the shop never got.
+      // Brevo accepting it (2xx) is the confirmation; then the receipt goes.
       const shopSent = await sendBrevo(shopMail, env);
       if (!shopSent.ok) {
         console.log(`order ${order.number}: shop e-mail failed (${shopSent.status})`);
@@ -371,11 +373,30 @@ function page(title, inner) {
 </body></html>`;
 }
 
+/**
+ * The confirmation the shop sends once it accepts the order: a text to copy
+ * into the reply, with the date (and the pickup or delivery) to fill in.
+ */
+function confirmationText(o) {
+  const first = o.customer.name.split(' ')[0];
+  const place = String((o.settings || {}).shop_place || '').trim();
+  return [
+    `Ia ora na ${first},`,
+    '',
+    `Votre commande n° ${o.number} est confirmée. Total : ${frs(o.total)}.`,
+    `Elle sera prête le [date]. ${place ? `Vous pourrez la retirer chez ${place}` : 'Vous pourrez la retirer'} [ou : nous vous la livrons le …].`,
+    '',
+    'Māuruuru !',
+    'Terii Print',
+  ].join('\n');
+}
+
 /** The order, for the shop. Replying writes straight to the customer. */
 function shopEmail(o, env) {
   const c = o.customer;
   const subject = `Commande ${o.number} – ${c.name} – ${frs(o.total)}`;
   const tel = c.phone.replace(/[^0-9+]/g, '');
+  const confirm = confirmationText(o);
   const html = page(subject, `
       <p style="margin:0 0 4px;font-size:18px"><strong>Nouvelle commande ${esc(o.number)}</strong></p>
       <p style="margin:0 0 14px;color:#4b636a">Le ${esc(o.date.text)} (heure de Tahiti)</p>
@@ -385,9 +406,12 @@ function shopEmail(o, env) {
         E-mail : <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>
       </p>
       ${linesTable(o)}
-      <p style="margin:14px 0 0;color:#4b636a;font-size:14px">Pas de paiement en ligne : contactez le client pour confirmer le délai, puis le retrait ou la livraison.
-      Répondez à cet e-mail pour écrire directement au client.</p>`);
-  const text = `Nouvelle commande ${o.number}\nLe ${o.date.text} (heure de Tahiti)\n\n${c.name}\nTéléphone : ${c.phone}\nE-mail : ${c.email}\n\n${linesText(o)}\n`;
+      <p style="margin:14px 0 10px;color:#4b636a;font-size:14px">Le client reçoit un accusé de réception automatique : sa commande n’est pas encore confirmée.
+      Pas de paiement en ligne.</p>
+      <p style="margin:0 0 6px"><strong>Pour accepter la commande</strong>, répondez à cet e-mail (la réponse part au client) avec, par exemple :</p>
+      <div style="background:#f3f9f9;border:1px solid #d5e5e7;border-radius:10px;padding:10px 12px;font-size:14px;white-space:pre-line">${esc(confirm)}</div>`);
+  const text = `Nouvelle commande ${o.number}\nLe ${o.date.text} (heure de Tahiti)\n\n${c.name}\nTéléphone : ${c.phone}\nE-mail : ${c.email}\n\n${linesText(o)}\n\n`
+    + `Pour accepter la commande, répondez à cet e-mail avec, par exemple :\n\n${confirm}\n`;
   return {
     to: env.SHOP_EMAIL,
     toName: 'Terii Print',
@@ -400,28 +424,33 @@ function shopEmail(o, env) {
   };
 }
 
-/** The confirmation for the customer (not an invoice: nothing is paid online). */
+/**
+ * The acknowledgement of receipt for the customer, sent once the shop's copy
+ * has gone. Not a confirmation (the shop confirms by replying, once it has
+ * accepted the order) and not an invoice (nothing is paid online).
+ */
 function customerEmail(o, env) {
   const c = o.customer;
   const first = c.name.split(' ')[0];
   const s = o.settings || {};
-  const subject = `Votre commande Terii Print n° ${o.number}`;
+  const subject = `Commande n° ${o.number} bien reçue – Terii Print`;
   const place = String(s.shop_place || '').trim();
   const tahiti = String(s.tahiti_number || '').trim();
   const html = page(subject, `
       <p style="margin:0 0 12px">Ia ora na ${esc(first)},</p>
-      <p style="margin:0 0 12px">Merci pour votre commande ! Voici le récapitulatif.</p>
+      <p style="margin:0 0 12px">Merci ! Nous avons bien reçu votre commande. Voici le récapitulatif.</p>
       <p style="margin:0 0 10px"><strong>Commande n° ${esc(o.number)}</strong><br><span style="color:#4b636a">Le ${esc(o.date.text)} (heure de Tahiti)</span></p>
       ${linesTable(o)}
-      <p style="margin:14px 0 12px">Aucun paiement n’a été effectué en ligne. Chaque objet est imprimé pour vous :
-      nous vous recontactons au ${esc(c.phone)} ou par e-mail pour vous donner le délai, puis on convient du retrait ou de la livraison.</p>
+      <p style="margin:14px 0 12px"><strong>Votre commande n’est pas encore confirmée.</strong> Chaque objet est imprimé pour vous :
+      nous vérifions votre commande, puis nous vous la confirmons par e-mail ou au ${esc(c.phone)}, avec le délai,
+      et on convient du retrait ou de la livraison. Aucun paiement n’a été effectué en ligne.</p>
       ${o.toy ? '<p style="margin:0 0 12px;background:#fff4d6;color:#8a5000;padding:10px 12px;border-radius:10px"><strong>Certains objets ne conviennent pas aux enfants de moins de 3&nbsp;ans.</strong></p>' : ''}
       ${place ? `<p style="margin:0 0 12px">Retrouvez nos objets chez ${esc(place)}.</p>` : ''}
       <p style="margin:0 0 12px">Une question ? Répondez simplement à cet e-mail.</p>
       <p style="margin:0">Māuruuru !<br><strong>Terii Print</strong> – Impression 3D à Tahiti</p>
-      <p style="margin:16px 0 0;color:#4b636a;font-size:12px">Cet e-mail confirme la réception de votre commande ; ce n’est pas une facture.${tahiti ? ` N° TAHITI : ${esc(tahiti)}.` : ''}</p>`);
-  const text = `Ia ora na ${first},\n\nMerci pour votre commande ! Voici le récapitulatif.\n\nCommande n° ${o.number}\nLe ${o.date.text} (heure de Tahiti)\n\n${linesText(o)}\n\n`
-    + 'Aucun paiement n’a été effectué en ligne. Nous vous recontactons pour le délai, puis le retrait ou la livraison.\n'
+      <p style="margin:16px 0 0;color:#4b636a;font-size:12px">Cet e-mail est un accusé de réception : ce n’est ni une confirmation de commande, ni une facture.${tahiti ? ` N° TAHITI : ${esc(tahiti)}.` : ''}</p>`);
+  const text = `Ia ora na ${first},\n\nMerci ! Nous avons bien reçu votre commande. Voici le récapitulatif.\n\nCommande n° ${o.number}\nLe ${o.date.text} (heure de Tahiti)\n\n${linesText(o)}\n\n`
+    + 'Votre commande n’est pas encore confirmée : nous la vérifions, puis nous vous la confirmons avec le délai, et on convient du retrait ou de la livraison. Aucun paiement n’a été effectué en ligne.\n'
     + (o.toy ? 'Certains objets ne conviennent pas aux enfants de moins de 3 ans.\n' : '')
     + (place ? `Retrouvez nos objets chez ${place}.\n` : '')
     + '\nMāuruuru !\nTerii Print – Impression 3D à Tahiti\n';
@@ -476,4 +505,4 @@ async function sendBrevo(mail, env) {
 }
 
 // For the tests (server/order-mailer/test.mjs).
-export const _test = { parseCsv, records, nameError, phoneError, emailError, orderNumber, tahitiDate, frs, isLive, logRecipients };
+export const _test = { parseCsv, records, nameError, phoneError, emailError, orderNumber, tahitiDate, frs, isLive, logRecipients, confirmationText };
