@@ -48,6 +48,9 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
+# Written by tool/index_photos.dart at each build (version shown in the footer)
+/web/build-info.json
+
 # Cloudflare tool files (server/order-mailer)
 .wrangler/
 node_modules/

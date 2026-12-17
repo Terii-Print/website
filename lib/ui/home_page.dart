@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/catalogue.dart';
+import '../data/build_info.dart';
 import 'basket_ui.dart';
 import 'first_frame_web.dart';
 import 'pics.dart';
@@ -826,6 +827,9 @@ class _ModelCardState extends State<ModelCard> {
 
 // ------------------------------------------------------------------ footer
 
+/// Read once, after the first frame, like the models.
+final Future<BuildInfo?> _buildInfo = firstFrame.then((_) => loadBuildInfo());
+
 class SiteFooter extends StatelessWidget {
   const SiteFooter({super.key, required this.settings});
   final Settings? settings;
@@ -857,6 +861,16 @@ class SiteFooter extends StatelessWidget {
         Text('Impression 3D artisanale à Tahiti.', style: body(16, color: txt)),
         const SizedBox(height: 4),
         Text('Objets imprimés à la commande, en PLA. Prix en francs Pacifique (frs).', style: body(14, color: small)),
+        // Which build is online, once the page is drawn.
+        FutureBuilder<BuildInfo?>(
+          future: _buildInfo,
+          builder: (context, snap) => snap.data == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(snap.data!.label, style: body(13, color: small)),
+                ),
+        ),
       ]),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Shop details come with the model list: nothing shows until then.

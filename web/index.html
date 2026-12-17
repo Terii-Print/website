@@ -179,6 +179,7 @@
     .tp-foot .tp-l { margin-top: 4px; }
     .tp-foot small { display: block; margin-top: 4px; font-size: 14px; color: #b4dfe2; }
     .tp-foot .tp-c3 { font-size: 14px; color: #b4dfe2; }
+    .tp-foot .tp-ver { margin-top: 8px; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -257,7 +258,7 @@
 
       <footer class="tp-foot tp-band">
         <div class="tp-in tp-cols">
-          <div><strong>Terii Print</strong><div class="tp-l">Impression 3D artisanale à Tahiti.</div><small>Objets imprimés à la commande, en PLA. Prix en francs Pacifique (frs).</small></div>
+          <div><strong>Terii Print</strong><div class="tp-l">Impression 3D artisanale à Tahiti.</div><small>Objets imprimés à la commande, en PLA. Prix en francs Pacifique (frs).</small><small class="tp-ver" hidden></small></div>
           <div></div>
           <div class="tp-c3">Les modèles 3D appartiennent à leurs auteurs et sont utilisés selon leur licence, créditée sur chaque fiche. Nous vendons des objets imprimés, jamais les fichiers 3D.</div>
         </div>
@@ -291,6 +292,19 @@
       } catch (e) {}
       // Start the card animation on the page clock, so Flutter's copy of it carries on in step.
       try { document.getAnimations().forEach(function (a) { a.startTime = 0; }); } catch (e) {}
+      // Which build is online (web/build-info.json), as Flutter's footer
+      // shows it: « Version 0.1.0 du 16/12/2026 (6da25bd) ».
+      fetch('build-info.json?v=' + Math.floor(Date.now() / 60000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
+        if (!b) return;
+        var parts = [b.version ? 'Version ' + b.version : 'Version'];
+        var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b.date || '');
+        if (d) parts.push('du ' + d[3] + '/' + d[2] + '/' + d[1]);
+        if (b.commit) parts.push('(' + b.commit + ')');
+        if (!b.version && !b.commit && !d) return;
+        var el = boot.querySelector('.tp-ver');
+        el.textContent = parts.join(' ');
+        el.hidden = false;
+      }).catch(function () {});
       // Called by Flutter once it shows the same page at the same place.
       window.tpBootDone = function () {
         if (!boot.isConnected || boot.classList.contains('gone')) return;
