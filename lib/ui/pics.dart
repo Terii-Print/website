@@ -4,12 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import '../data/catalogue.dart';
 import 'theme.dart';
 
-/// The turtle-in-the-sun logo of the header.
-const logoSvg = '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">'
-    '<circle cx="16" cy="16" r="15" fill="#ffc23d"/>'
-    '<path d="M9 18c2-5 5-7 7-7s5 2 7 7c-2 3-4.5 4-7 4s-5-1-7-4z" fill="#0c7782"/>'
-    '<circle cx="16" cy="9" r="2.6" fill="#0c7782"/>'
-    '<path d="M8.5 19.5l-3 2M23.5 19.5l3 2M11 21l-2 4M21 21l2 4" stroke="#0c7782" stroke-width="2.2" stroke-linecap="round" fill="none"/>'
+/// The Terii Print mark of the header: the logo's frame and nozzle, without the
+/// name, which is unreadable this small. The full logo is web/logo.svg; the
+/// same mark is web/favicon.svg and is copied in web/index.html.
+const logoSvg = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">'
+    '<rect x="2.5" y="2.5" width="59" height="59" rx="10" fill="#F5F0DB" stroke="#0b0c09" stroke-width="5"/>'
+    '<g fill="none" stroke="#0b0c09" stroke-width="3.2" stroke-linejoin="round">'
+    '<rect x="10.5" y="10.5" width="43" height="43" rx="1.5"/><rect x="17" y="17" width="30" height="30"/>'
+    '<path d="M10.5 10.5L17 17M53.5 10.5L47 17M10.5 53.5L17 47M53.5 53.5L47 47"/></g>'
+    '<path d="M21.6 10.5L42.4 10.5L42.4 20.9L36.8 27.2L36.8 30L32 35.2L27.2 30L27.2 27.2L21.6 20.9Z" fill="#0b0c09"/>'
+    '<path d="M25.1 13.3h3v3.9h8v2.8h-11z" fill="#F5F0DB"/>'
     '</svg>';
 
 /// Lagoon scene with a segmented print-in-place turtle swimming over the reef.
