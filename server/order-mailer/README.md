@@ -47,16 +47,24 @@ e-mails; the service keeps nothing (Brevo keeps a log of sent e-mails).
 
 ## Switch it on
 
+First put the site on teriiprint.store (main README, « Your own domain »):
+the service reads the catalogue there.
+
 ### 1. Brevo (free)
 
 1. Create an account on brevo.com.
-2. **Senders, domains**: add `teriiprint@outlook.com` as a sender and type the
-   6-digit code Brevo e-mails you.
-   Brevo can't authenticate free addresses like @outlook.com, so it shows one
-   of its own addresses as the sender. The name stays « Terii Print » and
-   replies still come to teriiprint@outlook.com. With your own domain later
-   (e.g. commandes@teriiprint.pf), the sender looks fully professional.
-3. **SMTP & API > API keys**: create a key and keep it for step 2.
+2. **Senders, domains > Domains**: add `teriiprint.store` and choose to
+   authenticate it automatically (Brevo signs in to your DNS provider and adds
+   its records), or copy the records it shows (Brevo code, DKIM, DMARC) into
+   your DNS. Your orders and confirmations are then sent from your own
+   domain, which mail services trust far more.
+3. **Senders**: add `commandes@teriiprint.store`, name « Terii Print ». If
+   Brevo e-mails a code to that address, set up Email Routing first (below)
+   so that it reaches your Outlook.
+   Until the domain is authenticated, `teriiprint@outlook.com` works as the
+   sender too, but Brevo then shows one of its own addresses instead (free
+   addresses can't be authenticated).
+4. **SMTP & API > API keys**: create a key and keep it for step 2.
    Brevo may need to activate transactional e-mails on a new account: if the
    first real test fails, ask their support.
 
@@ -74,10 +82,10 @@ Easiest, in the browser:
    | --- | --- |
    | SHOP_EMAIL | teriiprint@outlook.com |
    | ORDER_LOG_EMAIL | teriiprint@gmail.com (optional, or leave it out) |
-   | SENDER_EMAIL | teriiprint@outlook.com |
+   | SENDER_EMAIL | commandes@teriiprint.store |
    | SENDER_NAME | Terii Print |
-   | CATALOGUE_URL | https://terii-print.github.io/website/catalogue/ |
-   | ALLOWED_ORIGINS | https://terii-print.github.io |
+   | CATALOGUE_URL | https://teriiprint.store/catalogue/ |
+   | ALLOWED_ORIGINS | https://teriiprint.store,https://www.teriiprint.store,https://terii-print.github.io |
    | DRY_RUN | 1 |
 
    and `BREVO_API_KEY` as a **Secret**, with the key from Brevo.
@@ -106,8 +114,14 @@ in a browser: it should show `"ok":true`, `"dryRun":true` and `"brevoKey":true`.
 
 - Turn on rate limiting (end of `wrangler.toml`, or Settings > Bindings in the
   dashboard) so nobody can send hundreds of orders.
-- A domain of your own (teriiprint.pf, teriiprint.com…) authenticated in Brevo,
-  as the sender: better deliverability and a professional address.
+
+### Receive e-mail at @teriiprint.store (free, with the domain's DNS on Cloudflare)
+
+Cloudflare > teriiprint.store > **Email > Email Routing**: add
+`commandes@teriiprint.store` (and, if you like, `contact@teriiprint.store`)
+and forward it to teriiprint@outlook.com; click the link Cloudflare e-mails
+to Outlook to confirm. Mail to those addresses then arrives in Outlook.
+Cloudflare forwards only; you still reply from Outlook.
 
 ## Test it on your computer
 

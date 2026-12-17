@@ -11,14 +11,14 @@ SHOP_EMAIL = "teriiprint@outlook.com"
 # (e.g. "teriiprint@gmail.com"). Each copy counts as one more e-mail in
 # Brevo's 300 a day. Empty = no copy.
 ORDER_LOG_EMAIL = ""
-# Sender verified in Brevo. With an @outlook.com address, Brevo shows a
-# Brevo address as sender (free addresses can't be authenticated); replies
-# still come to SHOP_EMAIL. Use an address on your own domain later.
-SENDER_EMAIL = "teriiprint@outlook.com"
+# Sender on teriiprint.store, once the domain is authenticated in Brevo
+# (README, step 1). Until then "teriiprint@outlook.com" works too, but Brevo
+# shows one of its own addresses instead. Replies go to SHOP_EMAIL.
+SENDER_EMAIL = "commandes@teriiprint.store"
 SENDER_NAME = "Terii Print"
-# The published site.
-CATALOGUE_URL = "https://terii-print.github.io/website/catalogue/"
-ALLOWED_ORIGINS = "https://terii-print.github.io"
+# The published site, and the addresses it may be opened at.
+CATALOGUE_URL = "https://teriiprint.store/catalogue/"
+ALLOWED_ORIGINS = "https://teriiprint.store,https://www.teriiprint.store,https://terii-print.github.io"
 # "1" = test mode: no e-mail is sent, the answer shows what would be sent.
 # Change to "0" once BREVO_API_KEY is set and a test order looks right.
 DRY_RUN = "1"

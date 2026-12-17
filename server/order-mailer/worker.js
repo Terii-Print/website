@@ -13,10 +13,10 @@
  *   SHOP_EMAIL       where orders go; customers' replies come here too
  *   ORDER_LOG_EMAIL  optional: also gets a copy of every order (an archive),
  *                    e.g. teriiprint@gmail.com; several separated by commas
- *   SENDER_EMAIL     sender verified in Brevo           teriiprint@outlook.com
+ *   SENDER_EMAIL     sender verified in Brevo           commandes@teriiprint.store
  *   SENDER_NAME      sender name                        Terii Print
- *   CATALOGUE_URL    the site's catalogue folder        https://<user>.github.io/<repo>/catalogue/
- *   ALLOWED_ORIGINS  sites allowed to post orders       https://<user>.github.io
+ *   CATALOGUE_URL    the site's catalogue folder        https://teriiprint.store/catalogue/
+ *   ALLOWED_ORIGINS  sites allowed to post orders       https://teriiprint.store (commas between several)
  *   DRY_RUN          "1": send nothing, return the e-mails in the answer (for tests)
  * Secret (never in a file): BREVO_API_KEY
  * Optional binding: ORDER_LIMITER (Workers rate limiting), see README.

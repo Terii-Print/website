@@ -235,8 +235,39 @@ when Flutter takes over.
 4. The **Actions** tab shows « Publier le site ». When it is green, the site is
    at `https://<user>.github.io/teriiprint-site/`.
 
-Every push to `main` publishes again. For a custom domain, add it in
-Settings > Pages and set a repository variable `BASE_HREF` to `/`.
+Every push to `main` publishes again.
+
+### Your own domain: teriiprint.store
+
+1. **DNS records**, where the domain's DNS is managed (Cloudflare, or the
+   registrar where you bought it):
+
+   | Type | Name | Value |
+   | --- | --- | --- |
+   | A | @ | 185.199.108.153 |
+   | A | @ | 185.199.109.153 |
+   | A | @ | 185.199.110.153 |
+   | A | @ | 185.199.111.153 |
+   | AAAA | @ | 2606:50c0:8000::153 |
+   | AAAA | @ | 2606:50c0:8001::153 |
+   | AAAA | @ | 2606:50c0:8002::153 |
+   | AAAA | @ | 2606:50c0:8003::153 |
+   | CNAME | www | terii-print.github.io |
+
+   On Cloudflare, set them to « DNS only » (grey cloud), so GitHub can make
+   the site's HTTPS certificate. Remove any parking records the registrar
+   added for @ or www.
+2. **First**, on GitHub: Settings > Secrets and variables > Actions >
+   Variables > New repository variable: `BASE_HREF` = `/`. The site is then
+   built for the root of the domain instead of `/website/`.
+3. Settings > Pages > Custom domain: `teriiprint.store` > Save. When the DNS
+   check is green, tick **Enforce HTTPS** (the certificate can take a while).
+4. Actions > « Publier le site » > **Run workflow**, so the site is rebuilt.
+   The old address, terii-print.github.io/website/, should then redirect
+   to teriiprint.store.
+5. Recommended: verify the domain for the organisation (Terii-Print >
+   Settings > Pages > Add a domain, then the TXT record it shows), so no one
+   else can use it for a GitHub Pages site.
 
 ---
 
