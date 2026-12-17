@@ -16,33 +16,6 @@ const logoSvg = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">'
     '<path d="M25.1 13.3h3v3.9h8v2.8h-11z" fill="#F5F0DB"/>'
     '</svg>';
 
-/// Lagoon scene with a segmented print-in-place turtle swimming over the reef.
-const heroSvg = '''
-<svg viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<linearGradient id="hsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd3d6"/><stop offset=".55" stop-color="#1aa3b0"/><stop offset="1" stop-color="#0c7782"/></linearGradient>
-<linearGradient id="hsand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6b3"/><stop offset="1" stop-color="#f3c77e"/></linearGradient>
-<radialGradient id="hsun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffc23d"/></radialGradient>
-<linearGradient id="hshell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#f08a24"/></linearGradient>
-</defs>
-<rect width="600" height="360" fill="url(#hsea)"/>
-<circle cx="520" cy="58" r="40" fill="url(#hsun)" opacity=".95"/>
-<g fill="none" stroke="#bff3f2" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M20 70q30-14 60 0t60 0 60 0"/><path d="M250 40q25-12 50 0t50 0"/><path d="M380 120q30-14 60 0t60 0"/></g>
-<path d="M0 300q80-30 160-8t170 4 150-14 120 6v72H0z" fill="url(#hsand)"/>
-<g fill="#ff7f66"><path d="M70 300c-6-30 4-44 8-60 4 16 2 30 10 40 4-14 12-20 16-30 0 20-6 34-10 50z"/><path d="M500 304c-4-24 6-36 10-50 2 14 0 24 8 34 4-10 10-16 14-24-2 16-6 28-10 40z" fill="#ff9f8a"/></g>
-<g fill="#2f9e57"><path d="M120 300c-2-26 6-46 4-64 10 20 6 40 6 64z"/><path d="M450 300c0-20 8-34 6-50 8 16 4 32 4 50z"/></g>
-<g transform="translate(300 175) rotate(-12)">
-<g fill="#2f9e57" stroke="#1d6f3c" stroke-width="3" stroke-linejoin="round"><path d="M-60-30c-40-28-78-26-92-12 22 6 44 22 66 38z"/><path d="M60-30c40-28 78-26 92-12-22 6-44 22-66 38z"/><path d="M-52 40c-30 12-44 30-44 44 18-6 36-18 54-34z"/><path d="M52 40c30 12 44 30 44 44-18-6-36-18-54-34z"/><path d="M-10 72l10 26 10-26z"/><ellipse cx="0" cy="-84" rx="24" ry="22"/></g>
-<circle cx="-9" cy="-92" r="3.6" fill="#10252c"/><circle cx="9" cy="-92" r="3.6" fill="#10252c"/>
-<ellipse cx="0" cy="8" rx="76" ry="84" fill="url(#hshell)" stroke="#b5561b" stroke-width="4"/>
-<g fill="none" stroke="#b5561b" stroke-width="4" stroke-linecap="round"><path d="M-74-18h148M-76 18h152M-66 52h132M-62-50h124"/><path d="M-26-74v156M26-74v156"/></g>
-<g fill="#fff" opacity=".35"><ellipse cx="-36" cy="-36" rx="16" ry="8"/><ellipse cx="22" cy="-62" rx="10" ry="5"/></g>
-</g>
-<g fill="#fff" opacity=".7"><circle cx="384" cy="70" r="6"/><circle cx="400" cy="46" r="4"/><circle cx="392" cy="26" r="3"/></g>
-<g transform="translate(110 150)"><path d="M0 0c16-14 40-14 52 0-12 14-36 14-52 0z" fill="#ffc23d"/><path d="M50 0l16-12v24z" fill="#ffc23d"/><circle cx="12" cy="-2" r="2.6" fill="#10252c"/></g>
-<g transform="translate(470 200) scale(.7)"><path d="M0 0c16-14 40-14 52 0-12 14-36 14-52 0z" fill="#fff"/><path d="M50 0l16-12v24z" fill="#fff"/><circle cx="12" cy="-2" r="2.6" fill="#10252c"/></g>
-</svg>''';
-
 const _lz = '<path d="M32 7C35 7 37 10 37 13S35 18 32 18S27 16 27 13S29 7 32 7Z"/><ellipse cx="32" cy="30" rx="5.5" ry="11"/><path d="M32 41C32 47 37 50 35 55C33 60 26 59 26 55M27.5 24L21 21L19 17M36.5 24L43 21L45 17M27.5 36L21 39L20 44M36.5 36L43 39L44 44"/><circle cx="30" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="34" cy="12" r="1" fill="currentColor" stroke="none"/>';
 
 /// Line drawings shown on « Photo bientôt » tiles, by the CSV's icon column.

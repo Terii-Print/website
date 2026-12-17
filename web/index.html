@@ -50,14 +50,14 @@
     :root {
       --bg: #f3f9f9; --card: #fff; --ink: #10252c; --muted: #4b636a; --line: #d5e5e7;
       --sea: #0c7782; --deep: #085661; --tint: #e2f3f4; --price: rgba(207, 68, 41, .25);
-      --shine: rgba(255, 255, 255, .6); --shine0: rgba(255, 255, 255, 0); --art: none;
+      --shine: rgba(255, 255, 255, .6); --shine0: rgba(255, 255, 255, 0);
       --side: max(5vw, 16px); --band: clamp(24px, 4vw, 56px);
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #0a181c; --card: #10252b; --ink: #e6f2f3; --muted: #a0b8bd; --line: #23434c;
         --sea: #0b5864; --deep: #06343b; --tint: #12323a; --price: rgba(255, 143, 117, .25);
-        --shine: rgba(255, 255, 255, .06); --art: brightness(.82);
+        --shine: rgba(255, 255, 255, .06);
       }
     }
     html, body { margin: 0; height: 100%; background: var(--bg); }
@@ -105,29 +105,20 @@
     .tp-in { max-width: 1240px; margin: 0 auto; }
 
     /* banner */
-    .tp-hero { background: var(--sea); color: #fff; --h1: clamp(34px, 6vw, 52px); }
-    .tp-hero .tp-copy { padding: var(--band) var(--side) 0; }
+    .tp-hero { padding: var(--band) var(--side); background: var(--sea); color: #fff; --h1: clamp(34px, 6vw, 52px); }
+    .tp-hero .tp-row { max-width: 1240px; margin: 0 auto; }
     .tp-hero h1 { max-width: calc(var(--h1) * 8.2); font: 700 var(--h1)/1.08 Fredoka, system-ui, sans-serif; }
     .tp-hero p { max-width: 430px; padding: 12px 0 16px; font-size: 17px; color: #e6fbfc; }
-    .tp-btns { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 20px; }
+    .tp-btns { display: flex; }
     .tp-btn {
       min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 2px solid transparent;
       border-radius: 999px; font-weight: 800; line-height: 1.2; background: #cf4429; color: #fff;
     }
-    .tp-btn.ghost { background: none; border-color: #fff; }
-    .tp-fig { margin-top: 4px; aspect-ratio: 5 / 3; overflow: hidden; filter: var(--art); }
-    .tp-fig svg { display: block; width: 100%; height: 100%; }
-    @media (min-width: 860px) {
-      .tp-hero .tp-row { display: flex; align-items: flex-end; gap: 40px; max-width: 1240px; margin: 0 auto; padding: var(--band) 0 0; }
-      .tp-hero .tp-wrap { padding: 0 var(--side); }
-      .tp-hero .tp-copy { flex: 5 1 0; min-width: 0; padding: 0 0 56px; }
-      .tp-fig { flex: 6 1 0; min-width: 0; margin-top: 0; }
-    }
 
-    /* how to order */
-    .tp-how { background: var(--card); border-bottom: 1px solid var(--line); }
-    .tp-how h2 { padding-bottom: 16px; font: 600 clamp(24px, 3.4vw, 32px)/1.08 Fredoka, system-ui, sans-serif; }
-    .tp-steps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(max(230px, calc((100% - 32px) / 3)), 1fr)); }
+    /* how to order: a card in the banner, beside the text (below it on phones) */
+    .tp-how { margin-top: 24px; padding: 24px; border-radius: 16px; background: var(--card); color: var(--ink); }
+    .tp-how h2 { padding-bottom: 16px; font: 600 clamp(22px, 2.6vw, 28px)/1.08 Fredoka, system-ui, sans-serif; }
+    .tp-steps { display: grid; gap: 16px; }
     .tp-step { display: flex; align-items: flex-start; gap: 12px; }
     .tp-num {
       flex: none; width: 44px; height: 44px; border-radius: 50%; background: #ffc23d; color: #10252c;
@@ -135,6 +126,11 @@
     }
     .tp-step b { display: block; padding-top: 2px; font-weight: 800; }
     .tp-step span { display: block; margin-top: 4px; color: var(--muted); }
+    @media (min-width: 860px) {
+      .tp-hero .tp-row { display: flex; align-items: center; gap: 40px; }
+      .tp-hero .tp-copy { flex: 5 1 0; min-width: 0; }
+      .tp-how { flex: 6 1 0; min-width: 0; margin-top: 0; }
+    }
 
     /* models */
     .tp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px 14px; padding-bottom: 14px; }
@@ -193,49 +189,19 @@
     </header>
     <div id="tp-boot-scroll">
       <section class="tp-hero">
-        <div class="tp-wrap"><div class="tp-row">
+        <div class="tp-row">
           <div class="tp-copy">
             <h1>Petits trésors imprimés en 3D à Tahiti</h1>
             <p>Animaux articulés, fidgets et porte-clés, imprimés à la commande dans notre petit atelier. Remplissez votre panier, puis <span class="tp-nw">envoyez-nous</span> votre commande par message.</p>
-            <div class="tp-btns">
-              <button class="tp-btn" type="button" data-go="tp-shop">Voir les modèles</button>
-              <button class="tp-btn ghost" type="button" data-go="tp-how">Comment commander</button>
-            </div>
+            <div class="tp-btns"><button class="tp-btn" type="button" data-go="tp-shop">Voir les modèles</button></div>
           </div>
-          <div class="tp-fig"><svg aria-hidden="true" preserveAspectRatio="xMidYMax slice" viewBox="0 0 600 360" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<linearGradient id="hsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd3d6"/><stop offset=".55" stop-color="#1aa3b0"/><stop offset="1" stop-color="#0c7782"/></linearGradient>
-<linearGradient id="hsand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6b3"/><stop offset="1" stop-color="#f3c77e"/></linearGradient>
-<radialGradient id="hsun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffc23d"/></radialGradient>
-<linearGradient id="hshell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#f08a24"/></linearGradient>
-</defs>
-<rect width="600" height="360" fill="url(#hsea)"/>
-<circle cx="520" cy="58" r="40" fill="url(#hsun)" opacity=".95"/>
-<g fill="none" stroke="#bff3f2" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M20 70q30-14 60 0t60 0 60 0"/><path d="M250 40q25-12 50 0t50 0"/><path d="M380 120q30-14 60 0t60 0"/></g>
-<path d="M0 300q80-30 160-8t170 4 150-14 120 6v72H0z" fill="url(#hsand)"/>
-<g fill="#ff7f66"><path d="M70 300c-6-30 4-44 8-60 4 16 2 30 10 40 4-14 12-20 16-30 0 20-6 34-10 50z"/><path d="M500 304c-4-24 6-36 10-50 2 14 0 24 8 34 4-10 10-16 14-24-2 16-6 28-10 40z" fill="#ff9f8a"/></g>
-<g fill="#2f9e57"><path d="M120 300c-2-26 6-46 4-64 10 20 6 40 6 64z"/><path d="M450 300c0-20 8-34 6-50 8 16 4 32 4 50z"/></g>
-<g transform="translate(300 175) rotate(-12)">
-<g fill="#2f9e57" stroke="#1d6f3c" stroke-width="3" stroke-linejoin="round"><path d="M-60-30c-40-28-78-26-92-12 22 6 44 22 66 38z"/><path d="M60-30c40-28 78-26 92-12-22 6-44 22-66 38z"/><path d="M-52 40c-30 12-44 30-44 44 18-6 36-18 54-34z"/><path d="M52 40c30 12 44 30 44 44-18-6-36-18-54-34z"/><path d="M-10 72l10 26 10-26z"/><ellipse cx="0" cy="-84" rx="24" ry="22"/></g>
-<circle cx="-9" cy="-92" r="3.6" fill="#10252c"/><circle cx="9" cy="-92" r="3.6" fill="#10252c"/>
-<ellipse cx="0" cy="8" rx="76" ry="84" fill="url(#hshell)" stroke="#b5561b" stroke-width="4"/>
-<g fill="none" stroke="#b5561b" stroke-width="4" stroke-linecap="round"><path d="M-74-18h148M-76 18h152M-66 52h132M-62-50h124"/><path d="M-26-74v156M26-74v156"/></g>
-<g fill="#fff" opacity=".35"><ellipse cx="-36" cy="-36" rx="16" ry="8"/><ellipse cx="22" cy="-62" rx="10" ry="5"/></g>
-</g>
-<g fill="#fff" opacity=".7"><circle cx="384" cy="70" r="6"/><circle cx="400" cy="46" r="4"/><circle cx="392" cy="26" r="3"/></g>
-<g transform="translate(110 150)"><path d="M0 0c16-14 40-14 52 0-12 14-36 14-52 0z" fill="#ffc23d"/><path d="M50 0l16-12v24z" fill="#ffc23d"/><circle cx="12" cy="-2" r="2.6" fill="#10252c"/></g>
-<g transform="translate(470 200) scale(.7)"><path d="M0 0c16-14 40-14 52 0-12 14-36 14-52 0z" fill="#fff"/><path d="M50 0l16-12v24z" fill="#fff"/><circle cx="12" cy="-2" r="2.6" fill="#10252c"/></g>
-</svg></div>
-        </div></div>
-      </section>
-
-      <section class="tp-how tp-band" id="tp-how">
-        <div class="tp-in">
-          <h2>Comment commander</h2>
-          <div class="tp-steps">
-            <div class="tp-step"><div class="tp-num">1</div><div><b>Remplissez votre panier</b><span>Choisissez vos modèles, leur couleur quand elle est au choix, et la quantité.</span></div></div>
-            <div class="tp-step"><div class="tp-num">2</div><div><b>Envoyez la commande</b><span>Votre message est déjà écrit, il n’y a plus qu’à l’envoyer. Pas de paiement en ligne.</span></div></div>
-            <div class="tp-step"><div class="tp-num">3</div><div><b>On vous répond</b><span>Chaque objet est imprimé pour vous : on vous dit le délai, puis on convient du retrait ou de la livraison.</span></div></div>
+          <div class="tp-how" id="tp-how">
+            <h2>Comment commander</h2>
+            <div class="tp-steps">
+              <div class="tp-step"><div class="tp-num">1</div><div><b>Remplissez votre panier</b><span>Choisissez vos modèles, leur couleur quand elle est au choix, et la quantité.</span></div></div>
+              <div class="tp-step"><div class="tp-num">2</div><div><b>Envoyez la commande</b><span>Votre message est déjà écrit, il n’y a plus qu’à l’envoyer. Pas de paiement en ligne.</span></div></div>
+              <div class="tp-step"><div class="tp-num">3</div><div><b>On vous répond</b><span>Chaque objet est imprimé pour vous : on vous dit le délai, puis on convient du retrait ou de la livraison.</span></div></div>
+            </div>
           </div>
         </div>
       </section>

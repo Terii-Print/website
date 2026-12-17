@@ -27,7 +27,6 @@ class _HomePageState extends State<HomePage> {
   // Start where the visitor had scrolled the HTML copy of the page.
   final _scroll = ScrollController(initialScrollOffset: bootScrollOffset());
   final _shopKey = GlobalKey();
-  final _howKey = GlobalKey();
   final _search = TextEditingController();
 
   String _cat = 'tous', _q = '', _price = '';
@@ -99,8 +98,7 @@ class _HomePageState extends State<HomePage> {
           child: SingleChildScrollView(
             controller: _scroll,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _Hero(onModels: () => _go(_shopKey), onHow: () => _go(_howKey)),
-              KeyedSubtree(key: _howKey, child: const _HowToOrder()),
+              _Hero(onModels: () => _go(_shopKey)),
               KeyedSubtree(key: _shopKey, child: _shop(context, state)),
               SiteFooter(settings: state.catalogue?.settings),
             ]),
@@ -305,17 +303,24 @@ class SiteHeader extends StatelessWidget {
 
 // ------------------------------------------------------------------ hero
 
+/// Top band: title, text and « Voir les modèles », with « Comment commander »
+/// on a card beside them (below them on phones).
 class _Hero extends StatelessWidget {
-  const _Hero({required this.onModels, required this.onHow});
+  const _Hero({required this.onModels});
   final VoidCallback onModels;
-  final VoidCallback onHow;
+
+  static const _steps = [
+    ('Remplissez votre panier', 'Choisissez vos modèles, leur couleur quand elle est au choix, et la quantité.'),
+    ('Envoyez la commande', 'Votre message est déjà écrit, il n’y a plus qu’à l’envoyer. Pas de paiement en ligne.'),
+    ('On vous répond', 'Chaque objet est imprimé pour vous : on vous dit le délai, puis on convient du retrait ou de la livraison.'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final p = context.tp;
-    final w = MediaQuery.sizeOf(context).width;
-    final wide = w >= 860;
+    final wide = MediaQuery.sizeOf(context).width >= 860;
     final side = sidePad(context);
+    final band = bandPad(context);
     final h1 = clampVw(context, 34, 6, 52);
 
     final copy = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -335,105 +340,63 @@ class _Hero extends StatelessWidget {
           ),
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: Wrap(spacing: 10, runSpacing: 10, children: [
-          TpButton('Voir les modèles', onTap: onModels),
-          TpButton('Comment commander', kind: BtnKind.ghost, ghostColor: Colors.white, onTap: onHow),
-        ]),
-      ),
+      TpButton('Voir les modèles', onTap: onModels),
     ]);
 
-    Widget art = SvgPicture.string(heroSvg, fit: BoxFit.cover, alignment: Alignment.bottomCenter);
-    if (p.dark) {
-      art = ColorFiltered(
-        colorFilter: const ColorFilter.matrix([
-          .82, 0, 0, 0, 0, //
-          0, .82, 0, 0, 0, //
-          0, 0, .82, 0, 0, //
-          0, 0, 0, 1, 0,
-        ]),
-        child: art,
-      );
-    }
-    final figure = ExcludeSemantics(child: AspectRatio(aspectRatio: 5 / 3, child: ClipRect(child: art)));
-
-    return ColoredBox(
-      color: p.sea,
-      child: wide
-          ? Padding(
-              padding: EdgeInsets.fromLTRB(side, bandPad(context), side, 0),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1240),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Expanded(flex: 5, child: Padding(padding: const EdgeInsets.only(bottom: 56), child: copy)),
-                    const SizedBox(width: 40),
-                    Expanded(flex: 6, child: figure),
-                  ]),
-                ),
-              ),
-            )
-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(padding: EdgeInsets.fromLTRB(side, bandPad(context), side, 0), child: copy),
-              const SizedBox(height: 4),
-              figure,
-            ]),
-    );
-  }
-}
-
-// ------------------------------------------------------------------ how to order
-
-class _HowToOrder extends StatelessWidget {
-  const _HowToOrder();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.tp;
-    const steps = [
-      ('Remplissez votre panier', 'Choisissez vos modèles, leur couleur quand elle est au choix, et la quantité.'),
-      ('Envoyez la commande', 'Votre message est déjà écrit, il n’y a plus qu’à l’envoyer. Pas de paiement en ligne.'),
-      ('On vous répond', 'Chaque objet est imprimé pour vous : on vous dit le délai, puis on convient du retrait ou de la livraison.'),
-    ];
-    return Band(
-      color: p.card,
-      border: Border(bottom: BorderSide(color: p.line)),
+    final how = Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(TP.radius)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: Text('Comment commander', style: title(clampVw(context, 24, 3.4, 32), color: p.ink)),
+          child: Text('Comment commander', style: title(clampVw(context, 22, 2.6, 28), color: p.ink)),
         ),
-        LayoutBuilder(builder: (context, box) {
-          const gap = 16.0;
-          final cols = math.max(1, math.min(3, ((box.maxWidth + gap) / (230 + gap)).floor()));
-          final w = (box.maxWidth - gap * (cols - 1)) / cols;
-          return Wrap(spacing: gap, runSpacing: gap, children: [
-            for (var i = 0; i < steps.length; i++)
-              SizedBox(
-                width: w,
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: TP.sun, shape: BoxShape.circle),
-                    child: Text('${i + 1}', style: title(20, color: const Color(0xFF10252C), height: 1)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const SizedBox(height: 2),
-                      Text(steps[i].$1, style: body(16, weight: FontWeight.w800, color: p.ink)),
-                      const SizedBox(height: 4),
-                      Text(steps[i].$2, style: body(16, color: p.muted)),
-                    ]),
-                  ),
+        for (var i = 0; i < _steps.length; i++)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 16),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: TP.sun, shape: BoxShape.circle),
+                child: Text('${i + 1}', style: title(20, color: const Color(0xFF10252C), height: 1)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const SizedBox(height: 2),
+                  Text(_steps[i].$1, style: body(16, weight: FontWeight.w800, color: p.ink)),
+                  const SizedBox(height: 4),
+                  Text(_steps[i].$2, style: body(16, color: p.muted)),
                 ]),
               ),
-          ]);
-        }),
+            ]),
+          ),
       ]),
+    );
+
+    return ColoredBox(
+      color: p.sea,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(side, band, side, band),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1240),
+            child: wide
+                ? Row(children: [
+                    Expanded(flex: 5, child: copy),
+                    const SizedBox(width: 40),
+                    Expanded(flex: 6, child: how),
+                  ])
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    copy,
+                    const SizedBox(height: 24),
+                    how,
+                  ]),
+          ),
+        ),
+      ),
     );
   }
 }
