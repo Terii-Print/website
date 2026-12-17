@@ -252,7 +252,7 @@ class _DetailSheetState extends State<DetailSheet> {
       ));
     }
 
-    // Size, material, category
+    // Category (size and material are not shown to customers)
     TableRow row(String k, String v) => TableRow(children: [
           Padding(
             padding: const EdgeInsets.only(right: 14, bottom: 4),
@@ -265,8 +265,6 @@ class _DetailSheetState extends State<DetailSheet> {
       child: Table(
         columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
         children: [
-          if (m.size.isNotEmpty) row('Taille', m.size),
-          row('Matière', m.material),
           row('Catégorie', cat.categoryLabel(m.category)),
         ],
       ),

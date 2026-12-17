@@ -71,9 +71,9 @@ without questions. `python tool/add_model.py --help` lists them all.
 | `availability` | `sur-commande` (default) or `disponible` | `sur-commande` |
 | `colours_required` | Multicolour prints: every colour needed, separated by `;`. What each colour is for can go in brackets | `jaune (fruit); vert (couronne)` |
 | `colours_choice` | Single-colour prints: the colours the customer picks from, separated by `;` | `vert; orange` |
-| `material` | Shown on the model page | `PLA` |
+| `material` | Not shown on the site (kept for your own use) | `PLA` |
 | `grams_per_item` | Filament per item, for the filament list. Empty = « à mesurer » | `19` |
-| `size` | Shown on the model page | `≈ 8 × 7 cm` |
+| `size` | Not shown on the site (kept for your own use) | `≈ 8 × 7 cm` |
 | `toy` | `yes` adds « Ne convient pas aux enfants de moins de 3 ans » | `yes` |
 | `photo_folder` | Folder under `photos/`. Empty = same as `id` | `flexi-rex` |
 | `photo_fit` | `contain` shows the whole photo instead of cropping it square | |
