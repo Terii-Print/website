@@ -69,6 +69,14 @@ void main() {
     });
 
     test('price format', () => expect(formatPrice(1500), '1\u00A0500\u00A0frs'));
+
+    test('photo order: own photos, designer photos, then 3D previews', () {
+      final files = ['apercu.webp', 'createur-3.webp', 'createur.webp', '10.jpg', 'createur-2.webp', '2.jpg']
+        ..sort(comparePhotoFiles);
+      expect(files, ['2.jpg', '10.jpg', 'createur.webp', 'createur-2.webp', 'createur-3.webp', 'apercu.webp']);
+      expect(isPreviewPhoto('apercu-2.webp'), isTrue);
+      expect(isDesignerPhoto('apercu.webp'), isFalse);
+    });
   });
 
   test('the real catalogue files can be read', () {

@@ -161,6 +161,7 @@ class Catalogue {
             Photo(
               url: '$photoBase${Uri.encodeComponent(folder)}/${Uri.encodeComponent(f)}',
               fromDesigner: isDesignerPhoto(f),
+              preview: isPreviewPhoto(f),
             ),
         ],
         photoFit: normalize(r['photo_fit']) == 'contain' ? PhotoFit.contain : PhotoFit.cover,
@@ -281,12 +282,16 @@ class ColourUse {
 enum PhotoFit { cover, contain }
 
 class Photo {
-  const Photo({required this.url, required this.fromDesigner});
+  const Photo({required this.url, required this.fromDesigner, this.preview = false});
   final String url;
 
   /// A photo from the model's designer (file name starts with "createur"):
   /// shown with « Photo : author ». Any other file is the shop's own photo.
   final bool fromDesigner;
+
+  /// A 3D preview from the slicer file (file name starts with "apercu"):
+  /// shown with « Aperçu 3D », after the photos.
+  final bool preview;
 }
 
 class Settings {
@@ -493,11 +498,35 @@ String? safeUrl(String u) {
 
 bool isDesignerPhoto(String file) => normalize(file).startsWith('createur');
 
-/// The shop's own photos come first, then the designer's, each by name.
+bool isPreviewPhoto(String file) => normalize(file).startsWith('apercu');
+
+/// The shop's own photos come first, then the designer's, then the 3D
+/// previews. Inside each group: by name, numbers in order and the name
+/// without a number first (createur, createur-2, createur-3…, 2 before 10).
 int comparePhotoFiles(String a, String b) {
-  final da = isDesignerPhoto(a), db = isDesignerPhoto(b);
-  if (da != db) return da ? 1 : -1;
-  return a.toLowerCase().compareTo(b.toLowerCase());
+  int rank(String f) => isPreviewPhoto(f) ? 2 : isDesignerPhoto(f) ? 1 : 0;
+  final ra = rank(a), rb = rank(b);
+  if (ra != rb) return ra - rb;
+  String stem(String f) {
+    final dot = f.lastIndexOf('.');
+    return (dot > 0 ? f.substring(0, dot) : f).toLowerCase();
+  }
+
+  final c = _naturalCompare(stem(a), stem(b));
+  return c != 0 ? c : a.toLowerCase().compareTo(b.toLowerCase());
+}
+
+int _naturalCompare(String a, String b) {
+  final re = RegExp(r'\d+|\D+');
+  final pa = re.allMatches(a).map((m) => m[0]!).toList();
+  final pb = re.allMatches(b).map((m) => m[0]!).toList();
+  for (var i = 0; i < pa.length && i < pb.length; i++) {
+    final x = pa[i], y = pb[i];
+    final nx = int.tryParse(x), ny = int.tryParse(y);
+    final c = (nx != null && ny != null) ? nx.compareTo(ny) : x.compareTo(y);
+    if (c != 0) return c;
+  }
+  return pa.length - pb.length;
 }
 
 /// « 1 000 frs », with no-break spaces so the price never splits.

@@ -111,6 +111,166 @@ PageRouteBuilder<void> dialogRoute(RouteSettings settings, WidgetBuilder builder
       ),
     );
 
+// ----------------------------------------------------------------- gallery
+
+/// The model's photos in the detail sheet: the big picture (swipe, arrows),
+/// a counter, a row of thumbnails to jump to any picture, and a line under it
+/// that says what the picture is (designer's photo, 3D preview).
+class PhotoGallery extends StatefulWidget {
+  const PhotoGallery({super.key, required this.model, required this.catalogue});
+  final Model model;
+  final Catalogue catalogue;
+
+  @override
+  State<PhotoGallery> createState() => _PhotoGalleryState();
+}
+
+class _PhotoGalleryState extends State<PhotoGallery> {
+  static const _thumbW = 64.0, _thumbH = 48.0, _thumbGap = 8.0;
+  final _pages = PageController();
+  final _strip = ScrollController();
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    _strip.dispose();
+    super.dispose();
+  }
+
+  void _go(int i) {
+    final n = widget.model.photos.length;
+    if (n < 2) return;
+    _pages.animateToPage((i + n) % n, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+  }
+
+  void _changed(int i) {
+    setState(() => _index = i);
+    // Keep the chosen thumbnail in view.
+    if (_strip.hasClients) {
+      final pos = _strip.position;
+      final target = i * (_thumbW + _thumbGap) - (pos.viewportDimension - _thumbW) / 2;
+      _strip.animateTo(target.clamp(0.0, pos.maxScrollExtent),
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.tp;
+    final m = widget.model, cat = widget.catalogue;
+    final photos = m.photos;
+    final n = photos.length;
+    final current = n == 0 ? null : photos[_index.clamp(0, n - 1)];
+    final children = <Widget>[];
+
+    children.add(ClipRRect(
+      borderRadius: BorderRadius.circular(TP.radius),
+      child: AspectRatio(
+        aspectRatio: 4 / 3,
+        child: n <= 1
+            ? PhotoTile(model: m, catalogue: cat, galleryStyle: true)
+            : Stack(fit: StackFit.expand, children: [
+                PageView(
+                  controller: _pages,
+                  onPageChanged: _changed,
+                  children: [
+                    for (final ph in photos) PhotoTile(model: m, catalogue: cat, photo: ph, galleryStyle: true),
+                  ],
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: ExcludeSemantics(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
+                      decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .6), borderRadius: BorderRadius.circular(999)),
+                      child: Text('${_index + 1} / $n',
+                          style: body(13, weight: FontWeight.w700, color: Colors.white, height: 1.5)),
+                    ),
+                  ),
+                ),
+              ]),
+      ),
+    ));
+
+    if (n > 1) {
+      Widget thumb(int i) {
+        final on = i == _index;
+        return Padding(
+          padding: EdgeInsets.only(right: i == n - 1 ? 0 : _thumbGap),
+          child: Semantics(
+            button: true,
+            selected: on,
+            label: 'Photo ${i + 1} sur $n',
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: () => _go(i),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: _thumbW,
+                  height: _thumbH,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: on ? TP.sun : p.line, width: on ? 3 : 1),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(7),
+                    child: Opacity(
+                      opacity: on ? 1 : .75,
+                      child: PhotoTile(model: m, catalogue: cat, photo: photos[i], compact: true),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      children.add(Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(children: [
+          Expanded(
+            child: SizedBox(
+              height: _thumbH,
+              child: ListView.builder(
+                controller: _strip,
+                scrollDirection: Axis.horizontal,
+                itemCount: n,
+                itemBuilder: (context, i) => thumb(i),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          TpButton('‹', kind: BtnKind.soft, small: true, semanticLabel: 'Photo précédente', onTap: () => _go(_index - 1)),
+          const SizedBox(width: 8),
+          TpButton('›', kind: BtnKind.soft, small: true, semanticLabel: 'Photo suivante', onTap: () => _go(_index + 1)),
+        ]),
+      ));
+    }
+
+    final note = current == null
+        ? null
+        : current.preview
+            ? 'Aperçu 3D du fichier d’impression, ce n’est pas une photo. Les couleurs de votre objet sont celles indiquées ci-dessous.'
+            : current.fromDesigner
+                ? 'Photo du créateur du modèle. Votre objet est imprimé dans la couleur que vous choisissez.'
+                : null;
+    if (note != null) {
+      children.add(Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(note, style: body(14, color: p.muted)),
+      ));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+  }
+}
+
 // ------------------------------------------------------------------ detail
 
 class DetailSheet extends StatefulWidget {
@@ -122,16 +282,9 @@ class DetailSheet extends StatefulWidget {
 }
 
 class _DetailSheetState extends State<DetailSheet> {
-  final _gallery = PageController();
   String? _chosen;
   int _qty = 1;
   bool _init = false;
-
-  @override
-  void dispose() {
-    _gallery.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -174,46 +327,7 @@ class _DetailSheetState extends State<DetailSheet> {
 
   Widget _content(BuildContext context, Catalogue cat, Model m) {
     final p = context.tp;
-    final photos = m.photos;
-    final children = <Widget>[];
-
-    // Gallery
-    children.add(ClipRRect(
-      borderRadius: BorderRadius.circular(TP.radius),
-      child: AspectRatio(
-        aspectRatio: 4 / 3,
-        child: photos.length <= 1
-            ? PhotoTile(model: m, catalogue: cat, galleryStyle: true)
-            : PageView(
-                controller: _gallery,
-                children: [
-                  for (final ph in photos) PhotoTile(model: m, catalogue: cat, photo: ph, galleryStyle: true),
-                ],
-              ),
-      ),
-    ));
-    if (photos.length > 1) {
-      void go(int d) => _gallery.animateToPage(
-            ((_gallery.page ?? 0).round() + d).clamp(0, photos.length - 1),
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
-          );
-      children.add(Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          TpButton('‹', kind: BtnKind.soft, small: true, semanticLabel: 'Photo précédente', onTap: () => go(-1)),
-          const SizedBox(width: 8),
-          TpButton('›', kind: BtnKind.soft, small: true, semanticLabel: 'Photo suivante', onTap: () => go(1)),
-        ]),
-      ));
-    }
-    if (photos.any((ph) => ph.fromDesigner)) {
-      children.add(Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text('Photo du créateur du modèle. Votre objet est imprimé dans la couleur que vous choisissez.',
-            style: body(14, color: p.muted)),
-      ));
-    }
+    final children = <Widget>[PhotoGallery(model: m, catalogue: cat)];
 
     // Price and status
     children.add(Padding(

@@ -19,6 +19,7 @@ web/catalogue/
 lib/                the app (Dart)
 tool/index_photos.dart   lists the photos into photos.json
 tool/add_model.py        adds a model from its link (see below)
+tool/apercu_3d.py        draws the « Aperçu 3D » pictures from the 3MF files
 server/order-mailer/     e-mails confirmed orders (prepared, off; see its README)
 test/               checks the CSV files before each deployment
 .github/workflows/deploy.yml   builds and publishes on GitHub Pages
@@ -166,11 +167,19 @@ the site leaves the baskets by itself.
 Each model has a folder: `web/catalogue/photos/<photo_folder>/`. Put JPEG,
 PNG or WebP files in it, about 1200 px on the long side.
 
-- **Your own photos come first**, sorted by file name (`1.jpg`, `2.jpg`…).
-- Files whose name starts with **`createur`** are the designer's photos. They
+- **Your own photos come first**, sorted by file name (`1.jpg`, `2.jpg`…,
+  `10.jpg` after `9.jpg`). The first photo is the one on the model's card.
+- Files whose name starts with **`createur`** are the designer's photos
+  (`createur.webp`, then `createur-2.webp`, `createur-3.webp`…). They
   show « Photo : <author> » and come after yours. Only use them when the
   model's licence covers the designer's images, and never use photos from
   other people's makes.
+- Files whose name starts with **`apercu`** are 3D previews drawn from the
+  model's Creality Print file. They show « Aperçu 3D » and come last.
+  `python tool/apercu_3d.py` draws them for every model that has none yet
+  (`python tool/apercu_3d.py <id>` redoes one), from `..\model_storage`.
+- With several pictures, the model's window shows a counter, thumbnails to
+  jump to any picture, and ‹ › buttons.
 - No photo: the card shows a drawing and « Photo bientôt ».
 
 A web page can't list a folder, so the site reads `photos.json`. The GitHub

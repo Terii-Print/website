@@ -271,8 +271,10 @@ class PhotoTile extends StatelessWidget {
             errorBuilder: (context, e, s) => _blank(context, box, small: !galleryStyle),
           ),
         ));
-        if (ph.fromDesigner && model.author.isNotEmpty && !compact) {
-          children.add(Positioned(right: 6, bottom: 6, child: _credit(model.author)));
+        if (ph.preview && !compact) {
+          children.add(Positioned(right: 6, bottom: 6, child: _credit('Aperçu 3D')));
+        } else if (ph.fromDesigner && model.author.isNotEmpty && !compact) {
+          children.add(Positioned(right: 6, bottom: 6, child: _credit('Photo : ${model.author}')));
         }
       } else {
         children.add(_blank(context, box, small: !galleryStyle));
@@ -282,10 +284,10 @@ class PhotoTile extends StatelessWidget {
     });
   }
 
-  Widget _credit(String who) => Container(
+  Widget _credit(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
         decoration: BoxDecoration(color: Colors.black.withValues(alpha: .6), borderRadius: BorderRadius.circular(6)),
-        child: Text('Photo : $who', style: body(12, color: Colors.white, height: 1.5)),
+        child: Text(text, style: body(12, color: Colors.white, height: 1.5)),
       );
 
   Widget _blank(BuildContext context, BoxConstraints box, {required bool small}) {
