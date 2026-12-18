@@ -10,10 +10,13 @@ import 'widgets.dart';
 
 /// Rounded white sheet over a dimmed page, like the prototype's `<dialog>`.
 class DialogShell extends StatelessWidget {
-  const DialogShell({super.key, required this.heading, required this.child, this.maxWidth = 720});
+  const DialogShell({super.key, required this.heading, required this.child, this.maxWidth = 720, this.onBack});
   final String heading;
   final Widget child;
   final double maxWidth;
+
+  /// Shows a « Retour » arrow before the heading (a step back inside the sheet).
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -32,8 +35,12 @@ class DialogShell extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+                padding: EdgeInsets.fromLTRB(onBack == null ? 20 : 12, 12, 12, 8),
                 child: Row(children: [
+                  if (onBack != null) ...[
+                    _RoundButton(label: 'Retour', onTap: onBack!, child: Icon(Icons.arrow_back, size: 22, color: p.ink)),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: Semantics(
                       header: true,
@@ -41,7 +48,11 @@ class DialogShell extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  _CloseButton(onTap: () => Navigator.of(context).maybePop()),
+                  _RoundButton(
+                    label: 'Fermer',
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: Text('×', style: body(26, color: p.ink, height: 1)),
+                  ),
                 ]),
               ),
               Flexible(child: child),
@@ -53,16 +64,20 @@ class DialogShell extends StatelessWidget {
   }
 }
 
-class _CloseButton extends StatelessWidget {
-  const _CloseButton({required this.onTap});
+/// 44px round button of the sheet's top bar (« Fermer », « Retour »).
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.label, required this.onTap, required this.child});
+  final String label;
   final VoidCallback onTap;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final p = context.tp;
     return Semantics(
       button: true,
-      label: 'Fermer',
+      label: label,
+      excludeSemantics: true,
       child: Material(
         color: p.tint,
         shape: const CircleBorder(),
@@ -72,7 +87,7 @@ class _CloseButton extends StatelessWidget {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Center(child: Text('×', style: body(26, color: p.ink, height: 1))),
+            child: Center(child: child),
           ),
         ),
       ),
