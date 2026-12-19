@@ -282,6 +282,8 @@
       window.addEventListener('flutter-first-frame', function () { setTimeout(window.tpBootDone, 3000); });
     })();
   </script>
+  <!-- 3D view of the model window: loads vendor/model-viewer.min.js only when a 3D model is opened. -->
+  <script src="vendor/tp3d.js" defer></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/catalogue.dart';
 import 'basket_ui.dart';
+import 'pics.dart';
 import 'scope.dart';
 import 'theme.dart';
+import 'viewer3d_web.dart';
 import 'widgets.dart';
 
 /// Rounded white sheet over a dimmed page, like the prototype's `<dialog>`.
@@ -117,9 +119,14 @@ PageRouteBuilder<void> dialogRoute(RouteSettings settings, WidgetBuilder builder
 /// a counter, a row of thumbnails to jump to any picture, and a line under it
 /// that says what the picture is (designer's photo, 3D preview).
 class PhotoGallery extends StatefulWidget {
-  const PhotoGallery({super.key, required this.model, required this.catalogue});
+  const PhotoGallery({super.key, required this.model, required this.catalogue, this.colour, this.silk = false});
   final Model model;
   final Catalogue catalogue;
+
+  /// Colour the customer picked ('#rrggbb'), shown on the 3D model of a
+  /// single-colour model.
+  final String? colour;
+  final bool silk;
 
   @override
   State<PhotoGallery> createState() => _PhotoGalleryState();
@@ -138,8 +145,23 @@ class _PhotoGalleryState extends State<PhotoGallery> {
     super.dispose();
   }
 
+  /// The pictures of the gallery, in order; null is the 3D model, which takes
+  /// the place of the « Aperçu 3D » picture (that picture shows while it loads).
+  List<Photo?> get _slots {
+    final m = widget.model;
+    if (m.model3d == null) return m.photos;
+    return [...m.photos.where((ph) => !ph.preview), null];
+  }
+
+  Photo? get _poster {
+    for (final ph in widget.model.photos) {
+      if (ph.preview) return ph;
+    }
+    return null;
+  }
+
   void _go(int i) {
-    final n = widget.model.photos.length;
+    final n = _slots.length;
     if (n < 2) return;
     _pages.animateToPage((i + n) % n, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
   }
@@ -155,13 +177,27 @@ class _PhotoGalleryState extends State<PhotoGallery> {
     }
   }
 
+  Widget _viewer() => ModelViewer3D(
+        src: widget.model.model3d!,
+        label: 'Modèle 3D : ${widget.model.name}',
+        poster: _poster?.url,
+        colour: widget.colour,
+        silk: widget.silk,
+      );
+
+  Widget _page(Photo? ph) => ph == null
+      ? _viewer()
+      : PhotoTile(model: widget.model, catalogue: widget.catalogue, photo: ph, galleryStyle: true);
+
   @override
   Widget build(BuildContext context) {
     final p = context.tp;
     final m = widget.model, cat = widget.catalogue;
-    final photos = m.photos;
-    final n = photos.length;
-    final current = n == 0 ? null : photos[_index.clamp(0, n - 1)];
+    final slots = _slots;
+    final n = slots.length;
+    final i0 = n == 0 ? 0 : _index.clamp(0, n - 1);
+    final is3d = n > 0 && slots[i0] == null;
+    final current = n == 0 ? null : slots[i0];
     final children = <Widget>[];
 
     children.add(ClipRRect(
@@ -169,14 +205,12 @@ class _PhotoGalleryState extends State<PhotoGallery> {
       child: AspectRatio(
         aspectRatio: 4 / 3,
         child: n <= 1
-            ? PhotoTile(model: m, catalogue: cat, galleryStyle: true)
+            ? (n == 1 ? _page(slots.first) : PhotoTile(model: m, catalogue: cat, galleryStyle: true))
             : Stack(fit: StackFit.expand, children: [
                 PageView(
                   controller: _pages,
                   onPageChanged: _changed,
-                  children: [
-                    for (final ph in photos) PhotoTile(model: m, catalogue: cat, photo: ph, galleryStyle: true),
-                  ],
+                  children: [for (final ph in slots) _page(ph)],
                 ),
                 Positioned(
                   top: 8,
@@ -198,12 +232,29 @@ class _PhotoGalleryState extends State<PhotoGallery> {
     if (n > 1) {
       Widget thumb(int i) {
         final on = i == _index;
+        final ph = slots[i];
+        final poster = _poster;
+        final Widget picture = ph != null
+            ? PhotoTile(model: m, catalogue: cat, photo: ph, compact: true)
+            : Stack(fit: StackFit.expand, children: [
+                if (poster != null)
+                  PhotoTile(model: m, catalogue: cat, photo: poster, compact: true)
+                else
+                  ColoredBox(color: p.tint),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(color: TP.btn, borderRadius: BorderRadius.circular(6)),
+                    child: Text('3D', style: body(12, weight: FontWeight.w800, color: Colors.white, height: 1.4)),
+                  ),
+                ),
+              ]);
         return Padding(
           padding: EdgeInsets.only(right: i == n - 1 ? 0 : _thumbGap),
           child: Semantics(
             button: true,
             selected: on,
-            label: 'Photo ${i + 1} sur $n',
+            label: ph == null ? 'Modèle 3D, ${i + 1} sur $n' : 'Photo ${i + 1} sur $n',
             excludeSemantics: true,
             child: GestureDetector(
               onTap: () => _go(i),
@@ -220,10 +271,7 @@ class _PhotoGalleryState extends State<PhotoGallery> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(7),
-                    child: Opacity(
-                      opacity: on ? 1 : .75,
-                      child: PhotoTile(model: m, catalogue: cat, photo: photos[i], compact: true),
-                    ),
+                    child: Opacity(opacity: on ? 1 : .75, child: picture),
                   ),
                 ),
               ),
@@ -254,13 +302,17 @@ class _PhotoGalleryState extends State<PhotoGallery> {
       ));
     }
 
-    final note = current == null
-        ? null
-        : current.preview
-            ? 'Aperçu 3D du fichier d’impression, ce n’est pas une photo. Les couleurs de votre objet sont celles indiquées ci-dessous.'
-            : current.fromDesigner
-                ? 'Photo du créateur du modèle. Votre objet est imprimé dans la couleur que vous choisissez.'
-                : null;
+    final recolours = m.required.isEmpty && m.choice.length > 1;
+    final note = is3d
+        ? 'Modèle 3D du fichier d’impression : faites-le tourner avec le doigt ou la souris. '
+            '${recolours ? 'Touchez une couleur ci-dessous pour la voir sur le modèle.' : 'Les couleurs de votre objet sont celles indiquées ci-dessous.'}'
+        : current == null
+            ? null
+            : current.preview
+                ? 'Aperçu 3D du fichier d’impression, ce n’est pas une photo. Les couleurs de votre objet sont celles indiquées ci-dessous.'
+                : current.fromDesigner
+                    ? 'Photo du créateur du modèle. Votre objet est imprimé dans la couleur que vous choisissez.'
+                    : null;
     if (note != null) {
       children.add(Padding(
         padding: const EdgeInsets.only(top: 6),
@@ -327,7 +379,17 @@ class _DetailSheetState extends State<DetailSheet> {
 
   Widget _content(BuildContext context, Catalogue cat, Model m) {
     final p = context.tp;
-    final children = <Widget>[PhotoGallery(model: m, catalogue: cat)];
+    // The 3D model of a single-colour model takes the colour the customer picks.
+    final chosen = _chosen;
+    final pick = m.required.isEmpty && m.choice.length > 1 && chosen != null ? cat.colour(chosen) : null;
+    final children = <Widget>[
+      PhotoGallery(
+        model: m,
+        catalogue: cat,
+        colour: pick == null ? null : hex6(pick.hex),
+        silk: pick?.hex2 != null,
+      ),
+    ];
 
     // Price and status
     children.add(Padding(
@@ -483,6 +545,17 @@ class _DetailSheetState extends State<DetailSheet> {
           const TextSpan(text: 'Licence : '),
           if (lic != null) link(lic, m.licenceName) else TextSpan(text: m.licenceName),
         ]),
+        // The 3D model of the gallery is the file itself: say under which terms it is shared.
+        if (m.model3d != null)
+          line([
+            TextSpan(
+              text: m.licence == 'cc0'
+                  ? 'Le modèle 3D affiché est dans le domaine public.'
+                  : m.licence == 'cc-by-nd'
+                      ? 'Le modèle 3D affiché est le fichier de l’auteur tel que publié, sous cette licence.'
+                      : 'Le modèle 3D affiché est partagé sous cette licence.',
+            ),
+          ]),
         if (attr.isNotEmpty)
           line([
             if (attrUrl != null) ...[

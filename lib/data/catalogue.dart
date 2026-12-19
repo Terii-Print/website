@@ -140,6 +140,8 @@ class Catalogue {
       final defaults = licenceDefaults[lic];
       final folder = r['photo_folder'].isEmpty ? id : r['photo_folder'];
       final files = [...(photoIndex[folder] ?? const <String>[])];
+      final model3d = files.where(is3dModelFile).toList()..sort();
+      files.removeWhere(is3dModelFile);
       files.sort(comparePhotoFiles);
 
       final m = Model(
@@ -165,6 +167,9 @@ class Catalogue {
             ),
         ],
         photoFit: normalize(r['photo_fit']) == 'contain' ? PhotoFit.contain : PhotoFit.cover,
+        model3d: model3d.isEmpty
+            ? null
+            : '$photoBase${Uri.encodeComponent(folder)}/${Uri.encodeComponent(model3d.first)}',
         icon: r['icon'],
         originalTitle: r['original_title'],
         author: r['author'],
@@ -342,6 +347,7 @@ class Model {
     required this.toy,
     required this.photos,
     required this.photoFit,
+    this.model3d,
     required this.icon,
     required this.originalTitle,
     required this.author,
@@ -381,6 +387,10 @@ class Model {
   final bool toy;
   final List<Photo> photos;
   final PhotoFit photoFit;
+
+  /// The 3D model customers can turn in the model window (modele.glb in the
+  /// photo folder, made by tool/modele_3d.py), or null.
+  final String? model3d;
   final String icon;
   final String originalTitle;
   final String author;
@@ -499,6 +509,9 @@ String? safeUrl(String u) {
 bool isDesignerPhoto(String file) => normalize(file).startsWith('createur');
 
 bool isPreviewPhoto(String file) => normalize(file).startsWith('apercu');
+
+/// A 3D model file of the photo folder (modele.glb), shown in the 3D viewer.
+bool is3dModelFile(String file) => file.toLowerCase().endsWith('.glb');
 
 /// The shop's own photos come first, then the designer's, then the 3D
 /// previews. Inside each group: by name, numbers in order and the name

@@ -70,6 +70,20 @@ void main() {
 
     test('price format', () => expect(formatPrice(1500), '1\u00A0500\u00A0frs'));
 
+    test('modele.glb is the 3D model, not a photo', () {
+      final m = Catalogue.parse(
+        modelsCsv: '${head}rex,yes,T-rex,Texte,animaux,1000,,Vert,Rex,DrLex,Printables,https://x.org/1,CC BY-SA 4.0,12',
+        coloursCsv: colours,
+        categoriesCsv: cats,
+        today: DateTime(2026, 12, 15),
+        photoIndex: {
+          'rex': ['apercu.webp', 'createur.webp', 'modele.glb'],
+        },
+      ).models.single;
+      expect(m.photos.map((p) => p.url.split('/').last), ['createur.webp', 'apercu.webp']);
+      expect(m.model3d, 'catalogue/photos/rex/modele.glb');
+    });
+
     test('photo order: own photos, designer photos, then 3D previews', () {
       final files = ['apercu.webp', 'createur-3.webp', 'createur.webp', '10.jpg', 'createur-2.webp', '2.jpg']
         ..sort(comparePhotoFiles);

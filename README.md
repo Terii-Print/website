@@ -20,6 +20,8 @@ lib/                the app (Dart)
 tool/index_photos.dart   lists the photos into photos.json
 tool/add_model.py        adds a model from its link (see below)
 tool/apercu_3d.py        draws the « Aperçu 3D » pictures from the 3MF files
+tool/modele_3d.py        makes the 3D models customers can turn (modele.glb)
+web/vendor/              the 3D viewer (<model-viewer>, Draco decoder, tp3d.js)
 server/order-mailer/     e-mails confirmed orders (prepared, off; see its README)
 test/               checks the CSV files before each deployment
 .github/workflows/deploy.yml   builds and publishes on GitHub Pages
@@ -178,6 +180,17 @@ PNG or WebP files in it, about 1200 px on the long side.
   model's Creality Print file. They show « Aperçu 3D » and come last.
   `python tool/apercu_3d.py` draws them for every model that has none yet
   (`python tool/apercu_3d.py <id>` redoes one), from `..\model_storage`.
+- **`modele.glb`** is the 3D model: it takes the place of `apercu.webp` in
+  the model's window (the picture shows while it loads, and as its
+  thumbnail, marked « 3D »). Customers turn it with a finger or the mouse;
+  single-colour models take the colour they tap. `python tool/modele_3d.py`
+  makes it from the 3MF in `..\model_storage` (every triangle kept, Draco
+  compression through Node.js), `python tool/modele_3d.py <id>` redoes one.
+  The file is shared with the site (anyone can save it), so it carries its
+  credit inside, and the window says it is shared under the model's
+  licence. CC BY-ND models are exported only as published (refused if
+  models.csv lists a change) and uncompressed; licences other than CC0,
+  CC BY, CC BY-SA and CC BY-ND are refused.
 - With several pictures, the model's window shows a counter, thumbnails to
   jump to any picture, and ‹ › buttons.
 - No photo: the card shows a drawing and « Photo bientôt ».

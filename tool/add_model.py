@@ -390,7 +390,7 @@ def write_photo_index():
     index = {}
     for d in sorted((p for p in root.iterdir() if p.is_dir()), key=lambda p: p.name):
         files = sorted(f.name for f in d.iterdir()
-                       if f.is_file() and not f.name.startswith('.') and f.suffix.lower() in PHOTO_EXT)
+                       if f.is_file() and not f.name.startswith('.') and f.suffix.lower() in PHOTO_EXT + ('.glb',))
         if files:
             index[d.name] = files
     with open(CATALOGUE / 'photos.json', 'w', encoding='utf-8', newline='\n') as f:

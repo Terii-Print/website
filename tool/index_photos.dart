@@ -13,7 +13,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-const photoExtensions = {'.webp', '.jpg', '.jpeg', '.png', '.gif'};
+// .glb: the 3D model of the model window (tool/modele_3d.py).
+const photoExtensions = {'.webp', '.jpg', '.jpeg', '.png', '.gif', '.glb'};
 
 void main() {
   final root = Directory('web/catalogue/photos');
