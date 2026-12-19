@@ -4,6 +4,7 @@ Makes the 3D model that customers can turn in the model window (« Modèle 3D »
   python tool/modele_3d.py              every model that has no modele.glb yet
   python tool/modele_3d.py shark orca   only these models (redone)
   python tool/modele_3d.py --all        every model, redone
+  python tool/modele_3d.py <id> --3mf "file.3mf"   one model, from a 3MF not yet in model_storage
 
 It reads ..\\model_storage\\index.csv and the Creality Print .3mf files next to
 it and writes web/catalogue/photos/<folder>/modele.glb: the whole mesh as you
@@ -34,7 +35,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from apercu_3d import STORE, SITE, hex2lin, load, norm, site_colours  # noqa: E402
+from apercu_3d import STORE, SITE, hex2lin, load, norm, site_colours, tidy_flat_paint  # noqa: E402
 
 import csv  # noqa: E402
 
@@ -146,6 +147,7 @@ def convert(row, m, cols):
             for top, ex, _ in layers:
                 e = np.where(cz > top, ex, e)
         e = np.clip(e - 1, 0, max(len(fil), 1) - 1).astype(np.int64)
+        e = tidy_flat_paint(V, T, e)
         colours = [hex2lin(c or '#888888') for c in (fil or ['#888888'])]
         props = [(0.0, 0.55)] * len(colours)
     else:
@@ -162,13 +164,31 @@ def convert(row, m, cols):
 
 def main():
     args = sys.argv[1:]
+    src3mf = None
+    if '--3mf' in args:
+        k = args.index('--3mf')
+        if k + 1 >= len(args):
+            sys.exit('--3mf needs the path of a .3mf file')
+        src3mf = Path(args[k + 1]).resolve()
+        args = args[:k] + args[k + 2:]
+        if not src3mf.exists():
+            sys.exit('Not found: %s' % src3mf)
     redo_all = '--all' in args
     only = {a for a in args if not a.startswith('--')}
-    if not (STORE / 'index.csv').exists():
+    if src3mf and len(only) != 1:
+        sys.exit('With --3mf, give exactly one model id')
+    if not src3mf and not (STORE / 'index.csv').exists():
         sys.exit('Not found: %s' % (STORE / 'index.csv'))
     cols, _ = site_colours()
     models = {r['id']: r for r in csv.DictReader(open(SITE / 'models.csv', encoding='utf-8-sig'))}
-    index = list(csv.DictReader(open(STORE / 'index.csv', encoding='utf-8-sig'), delimiter=';'))
+    if src3mf:
+        # One model from a 3MF that isn't in model_storage yet: its colour count from models.csv.
+        sid = next(iter(only))
+        req = (models.get(sid) or {}).get('colours_required', '')
+        n = len([c for c in re.split(r'[;,]', req) if c.strip()]) or 1
+        index = [{'id_site': sid, 'fichier': str(src3mf), 'couleurs': str(n)}]
+    else:
+        index = list(csv.DictReader(open(STORE / 'index.csv', encoding='utf-8-sig'), delimiter=';'))
     done = 0
     for row in index:
         sid = row['id_site']

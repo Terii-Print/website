@@ -4,6 +4,7 @@ Makes the « Aperçu 3D » picture of each model from its Creality Print file.
   python tool/apercu_3d.py              every model that has no apercu.webp yet
   python tool/apercu_3d.py shark orca   only these models (redone)
   python tool/apercu_3d.py --all        every model, redone
+  python tool/apercu_3d.py <id> --3mf "file.3mf"   one model, from a 3MF not yet in model_storage
 
 It reads ..\\model_storage\\index.csv and the .3mf files next to it, draws each
 model as printed (no GPU needed), and saves web/catalogue/photos/<folder>/apercu.webp
@@ -144,6 +145,29 @@ def load(path):
     V = np.concatenate(V); T = np.concatenate(T); E = np.concatenate(E)
     return V, T, E, fil, layers
 
+def tidy_flat_paint(V, T, e):
+    """Flat painted models (keychains): each side wall takes the colour of the
+    nearest face on top, instead of a jagged mix read from the paint."""
+    ext = V.max(0) - V.min(0)
+    if ext[2] > 0.15 * max(ext[0], ext[1]) or len(np.unique(e)) < 2:
+        return e
+    nn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    nz = nn[:, 2] / (np.linalg.norm(nn, axis=1) + 1e-12)
+    top = np.nonzero(nz > 0.5)[0]
+    side = np.nonzero(np.abs(nz) <= 0.5)[0]
+    if len(top) == 0 or len(side) == 0:
+        return e
+    c = V[T].mean(axis=1)[:, :2]
+    ct = c[top]
+    ct2 = (ct ** 2).sum(1)
+    out = e.copy()
+    for s in range(0, len(side), 256):
+        idx = side[s:s + 256]
+        d = ct2[None, :] - 2 * c[idx] @ ct.T
+        out[idx] = e[top[d.argmin(1)]]
+    return out
+
+
 # ---------------------------------------------------------------- raster
 def raster(sx, sy, sz, tris, w, h, limit=4_000_000):
     zb = np.full(w * h, np.inf, np.float32)
@@ -207,6 +231,7 @@ def render(path, colour_hex, multicolour):
             for top, ex, colr in layers:
                 e = np.where(cz > top, ex, e)
         e = np.clip(e - 1, 0, len(cols) - 1)
+        e = tidy_flat_paint(V, T, e)
         face_col = cols[e]
     ext = V.max(0) - V.min(0)
     L = max(ext[0], ext[1]); Hh = ext[2]
@@ -293,12 +318,30 @@ def site_colours():
 
 def main():
     args = sys.argv[1:]
+    src3mf = None
+    if '--3mf' in args:
+        k = args.index('--3mf')
+        if k + 1 >= len(args):
+            sys.exit('--3mf needs the path of a .3mf file')
+        src3mf = Path(args[k + 1]).resolve()
+        args = args[:k] + args[k + 2:]
+        if not src3mf.exists():
+            sys.exit('Not found: %s' % src3mf)
     redo_all = '--all' in args
     only = {a for a in args if not a.startswith('--')}
-    if not (STORE / 'index.csv').exists():
+    if src3mf and len(only) != 1:
+        sys.exit('With --3mf, give exactly one model id')
+    if not src3mf and not (STORE / 'index.csv').exists():
         sys.exit('Not found: %s' % (STORE / 'index.csv'))
     cols, models = site_colours()
-    index = list(csv.DictReader(open(STORE / 'index.csv', encoding='utf-8-sig'), delimiter=';'))
+    if src3mf:
+        # One model from a 3MF that isn't in model_storage yet: its colour count from models.csv.
+        sid = next(iter(only))
+        req = (models.get(sid) or {}).get('colours_required', '')
+        n = len([c for c in re.split(r'[;,]', req) if c.strip()]) or 1
+        index = [{'id_site': sid, 'fichier': str(src3mf), 'couleurs': str(n)}]
+    else:
+        index = list(csv.DictReader(open(STORE / 'index.csv', encoding='utf-8-sig'), delimiter=';'))
     done = 0
     for row in index:
         sid = row['id_site']
