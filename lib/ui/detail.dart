@@ -303,13 +303,17 @@ class _PhotoGalleryState extends State<PhotoGallery> {
     }
 
     final recolours = m.required.isEmpty && m.choice.length > 1;
+    // The 3D model and the « Aperçu 3D » picture are drawn from the file, not the real print.
+    const notThePrint = 'Visuel non contractuel : l’objet imprimé aura de fines couches visibles, '
+        'et la teinte et l’aspect du filament peuvent varier.';
     final note = is3d
-        ? 'Modèle 3D du fichier d’impression : faites-le tourner avec le doigt ou la souris. '
+        ? 'Modèle 3D du fichier d’impression, à faire tourner avec le doigt ou la souris. $notThePrint '
             '${recolours ? 'Touchez une couleur ci-dessous pour la voir sur le modèle.' : 'Les couleurs de votre objet sont celles indiquées ci-dessous.'}'
         : current == null
             ? null
             : current.preview
-                ? 'Aperçu 3D du fichier d’impression, ce n’est pas une photo. Les couleurs de votre objet sont celles indiquées ci-dessous.'
+                ? 'Aperçu 3D du fichier d’impression, pas une photo. $notThePrint '
+                    'Les couleurs de votre objet sont celles indiquées ci-dessous.'
                 : current.fromDesigner
                     ? 'Photo du créateur du modèle. Votre objet est imprimé dans la couleur que vous choisissez.'
                     : null;
