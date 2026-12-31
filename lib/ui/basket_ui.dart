@@ -267,7 +267,7 @@ class _BasketSheetState extends State<BasketSheet> {
       children.add(Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 12),
         child: Text(
-          'Pas de paiement en ligne : après votre message, on vous confirme le délai, '
+          'Pas de paiement en ligne : après votre commande, on vous confirme le délai, '
           'puis on convient du retrait ou de la livraison.',
           style: note,
         ),

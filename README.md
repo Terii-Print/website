@@ -115,7 +115,7 @@ model online doesn't show.
 | `contact_value` | Number, page or account: `+689 87 12 34 56`, `@teriiprint` |
 | `tahiti_number` | N° TAHITI shown in the footer |
 | `shop_place` | Where the prints are sold, shown in the footer |
-| `order_endpoint` | Address of the order e-mail service. Empty = orders go by message |
+| `order_endpoint` | Address of the order e-mail service (in use). Empty = orders go by message |
 
 While `contact_type` is empty, « Envoyer la commande » shows the order message
 to copy, and the footer says « [coordonnées à compléter] ».
@@ -128,8 +128,10 @@ items with the total in frs. Before sending, the customer must give their
 **full name, phone number and e-mail** (« Vos coordonnées »): the order can't
 be sent until all three are valid (first and last name; 8 digits, or an
 international number starting with + or 00; a real-looking e-mail address).
-« Envoyer la commande » then opens the contact channel with the whole order
-written, for example:
+« Valider la commande » then shows the order to check, and « Envoyer la
+commande » sends it by e-mail (next section). If that fails, or if
+`order_endpoint` is empty, the order goes by message instead: the contact
+channel opens with the whole order written, for example:
 
 ```
 Ia ora na Terii Print ! Je voudrais commander :
@@ -144,12 +146,12 @@ E-mail : teva@mail.pf
 Merci !
 ```
 
-The contact details only go into that message: the site doesn't store them
-or send them anywhere else (they are kept on screen during the visit only).
+The contact details only go into the order: the site doesn't store them
+(they are kept on screen during the visit only).
 
-### Order e-mails (prepared, off for now)
+### Order e-mails (on)
 
-Once `order_endpoint` is set, checkout becomes « Valider la commande » then
+`order_endpoint` is set, so checkout is « Valider la commande » then
 « Envoyer la commande »: the order is e-mailed to teriiprint@outlook.com, then
 the customer automatically receives an acknowledgement of receipt with an
 order number. You confirm the order yourself afterwards, by replying to the
@@ -158,7 +160,7 @@ Setup (free Brevo and Cloudflare accounts) is in
 [server/order-mailer/README.md](server/order-mailer/README.md).
 
 The basket stays in the customer's browser (it survives closing the page) and
-nothing is stored on a server: the order exists once they send the message.
+the site keeps no orders: the order exists once they send it, in your inbox.
 Prices come from models.csv each time, and a model that is hidden or taken off
 the site leaves the baskets by itself.
 

@@ -311,8 +311,8 @@ class _Hero extends StatelessWidget {
 
   static const _steps = [
     ('Remplissez votre panier', 'Choisissez vos modèles, leur couleur quand elle est au choix, et la quantité.'),
-    ('Envoyez la commande', 'Votre message est déjà écrit, il n’y a plus qu’à l’envoyer. Pas de paiement en ligne.'),
-    ('On vous répond', 'Chaque objet est imprimé pour vous : on vous dit le délai, puis on convient du retrait ou de la livraison.'),
+    ('Envoyez la commande', 'Indiquez vos coordonnées, vérifiez et envoyez : vous recevez un accusé de réception par e-mail. Pas de paiement en ligne.'),
+    ('On vous répond', 'Chaque objet est imprimé pour vous : on vous confirme la commande et le délai, puis on convient du retrait ou de la livraison.'),
   ];
 
   @override
@@ -335,7 +335,7 @@ class _Hero extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 430),
           child: Text(
             'Animaux articulés, fidgets et porte-clés, imprimés à la commande dans notre petit atelier. '
-            'Remplissez votre panier, puis envoyez-nous votre commande par message.',
+            'Remplissez votre panier, puis commandez directement sur le site.',
             style: body(17, color: const Color(0xFFE6FBFC)),
           ),
         ),
